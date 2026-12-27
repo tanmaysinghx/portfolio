@@ -31,8 +31,9 @@ src/vercel.ts      Entry point on Vercel
 src/main.ts        Entry point for local development
 src/config.ts      Reads and checks environment variables
 src/blog/          Views, likes, shares, comments
-src/site/          Page views, reading time, insights
-src/admin/         Dashboard sign-in, comment moderation
+src/site/          Page views, reading time, visitor networks, insights
+src/resume/        Résumé downloads and the optional contact form
+src/admin/         Dashboard sign-in and data, cleanup, comment moderation
 src/database/      Postgres pool and migrations
 src/common/        Response shapes, validation, visitor cookie, request checks
 ```
@@ -46,6 +47,7 @@ Controllers handle HTTP. All SQL is in the `*.service.ts` files.
 | `DATABASE_URL` | yes | `postgresql://user:pass@host/db?sslmode=require`. A pooled URL, such as Neon's default, works. |
 | `DATABASE_CA` | for Aiven | Contents of the provider's `ca.pem`, when the database isn't signed by a public CA. |
 | `SESSION_SECRET` | yes | At least 32 characters. Signs `/admin` dashboard sessions. |
+| `ADMIN_PASSWORD_HASH` | strongly advised | The `/admin` password as `salt:hash`; `npm run admin-password` makes one. Without it, the old hash in this public repo still works. |
 | `VISITOR_HASH_SALT` | yes | At least 16 characters. Visitor ids are stored as `sha256(salt:id)`. Changing it makes every past visitor look new. |
 | `ADMIN_TOKEN` | no | At least 32 characters. Enables comment moderation. |
 | `COMMENT_MODERATION` | no | `links` (default: hold comments containing links), `all` or `off`. |
@@ -87,7 +89,14 @@ This is what each endpoint puts in `data`:
 | `POST /api/comments` | `{ slug, name, body, website }` | `201 { comment, status: "published" \| "pending" }` |
 | `POST /api/track` | `{ type: "pageview", path }` or `{ type: "engagement", path, seconds }` | `202 { accepted: true }`, or `204` for Do Not Track |
 | `GET /api/insights` | | Site totals, and every post, most read first |
-| `GET`, `POST /api/admin` | `{ email, password }` or `{ action: "logout" }` | Dashboard data and sign-in |
+| `POST /api/resume/download` | `{ source: "hero" \| "footer" \| "search" }` | `202 { accepted: true }`, or `204` for Do Not Track |
+| `POST /api/resume/contact` | `{ name, email, company, message, website }`, all optional but not all blank | `201 { accepted: true }` |
+| `GET`, `POST /api/admin` | `{ email, password }` or `{ action: "logout" }` | Totals with 30 days of traffic, and sign-in |
+| `GET /api/admin/visitors?page=&slug=` | | Visitors with IP address, location, provider and time per page |
+| `GET /api/admin/resume` | | Download counts and form details |
+| `DELETE /api/admin/resume/contacts/<id>` | | `{ id, deleted: true }` |
+| `GET /api/admin/database` | | Database size, and rows per table |
+| `POST /api/admin/cleanup` | `{ target: "ips" \| "activity" \| "rejected-comments", olderThanDays, confirm? }` | `{ rows, deleted }`; only counts unless `confirm` is `true` |
 | `GET /api/health` | | `{ status: "ok" }` when Postgres answers and migrations have run, otherwise `503` |
 
 **What counts:**
@@ -98,7 +107,7 @@ This is what each endpoint puts in `data`:
 - **Readers** are visitors who actively read a post for at least 30 seconds.
 - **Comments** are limited to 3 in 10 minutes and 20 a day per visitor. Sending the same one twice returns the original. `website` is a hidden field that only bots fill in.
 
-Visitors are known only by a random cookie. The database stores a salted hash of it, and no IP addresses.
+Visitors are told apart by a random cookie, stored as a salted hash. For each one the database also keeps the IP address, approximate location and network number that Vercel reports, shown only in `/admin`. Provider names are looked up by network number over DNS; IP addresses are never sent to another service. Browsers that send Do Not Track or Global Privacy Control are not recorded.
 
 ### Moderating comments
 

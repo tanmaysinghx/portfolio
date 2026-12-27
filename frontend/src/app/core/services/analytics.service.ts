@@ -11,8 +11,8 @@ const BACKOFF_MS = 60_000;
 const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'scroll', 'wheel', 'touchstart'] as const;
 
 /**
- * Privacy-friendly analytics: one page view per route, plus *active* time (tab visible and
- * the reader did something in the last 30 s). No third parties, no IPs, no fingerprinting;
+ * First-party analytics: one page view per route, plus *active* time (tab visible and
+ * the reader did something in the last 30 s). The server also stores the visitor's IP address, approximate location and provider for /admin. No third parties;
  * Do Not Track and Global Privacy Control turn it off. Every failure is silent: analytics
  * must never affect the page.
  */
@@ -25,11 +25,18 @@ export class AnalyticsService {
   private lastActivity = Date.now();
   private quietUntil = 0;
   private started = false;
+  private markIdentified = () => {};
+  /**
+   * Settles once the first page view has set the visitor cookie (or after 2 s). Other first requests
+   * wait for it; sent at the same time, each would get its own cookie and look like another person.
+   */
+  identified: Promise<void> = Promise.resolve();
 
   /** Call once from the root component. */
   start(): void {
     if (this.started || typeof window === 'undefined' || !this.allowed()) return;
     this.started = true;
+    this.identified = new Promise(resolve => { this.markIdentified = resolve; setTimeout(resolve, 2000); });
 
     this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
@@ -89,7 +96,7 @@ export class AnalyticsService {
         return;
       }
       fetch('/api/track', { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: true, credentials: 'same-origin' })
-        .then(res => { if (res.status >= 500 || res.status === 404) this.quietUntil = Date.now() + BACKOFF_MS; })
+        .then(res => { this.markIdentified(); if (res.status >= 500 || res.status === 404) this.quietUntil = Date.now() + BACKOFF_MS; })
         .catch(() => { this.quietUntil = Date.now() + BACKOFF_MS; });
     } catch {
       this.quietUntil = Date.now() + BACKOFF_MS;

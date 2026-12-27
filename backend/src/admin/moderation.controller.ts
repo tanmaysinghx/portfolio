@@ -1,10 +1,8 @@
 import { Body, Controller, Delete, Get, Param, Patch, Query, UseGuards } from '@nestjs/common';
 import { CommentsService, type CommentStatus } from '../blog/comments.service.js';
 import { ApiError } from '../common/api-error.js';
-import { requireSlug } from '../common/validate.js';
+import { requireId, requireSlug } from '../common/validate.js';
 import { AdminTokenGuard } from './admin-token.guard.js';
-
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** Comment moderation, for curl and scripts. */
 @Controller('api/v1/admin/comments')
@@ -20,13 +18,13 @@ export class ModerationController {
       requireStatus(query['status'] ?? 'pending'),
       query['slug'] ? requireSlug(query['slug']) : '',
       limit,
-      query['after'] ? requireId(query['after']) : ''
+      query['after'] ? requireId(query['after'], 'comment') : ''
     );
   }
 
   @Patch(':id')
   async update(@Param('id') rawId: string, @Body() body: Record<string, unknown>) {
-    const id = requireId(rawId);
+    const id = requireId(rawId, 'comment');
     const status = requireStatus(body['status']);
     if (!(await this.comments.setStatus(id, status))) throw new ApiError(404, 'Comment not found.');
     return { id, status };
@@ -34,15 +32,10 @@ export class ModerationController {
 
   @Delete(':id')
   async remove(@Param('id') rawId: string) {
-    const id = requireId(rawId);
+    const id = requireId(rawId, 'comment');
     if (!(await this.comments.remove(id))) throw new ApiError(404, 'Comment not found.');
     return { id, deleted: true };
   }
-}
-
-function requireId(value: unknown): string {
-  if (typeof value !== 'string' || !UUID.test(value)) throw new ApiError(400, 'Invalid comment id.');
-  return value.toLowerCase();
 }
 
 function requireStatus(value: unknown): CommentStatus {

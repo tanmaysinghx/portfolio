@@ -9,6 +9,8 @@ export interface Config {
   databaseConnections: number;
   /** Signs admin dashboard sessions. */
   sessionSecret: string;
+  /** `salt:hash` of the /admin password, from `npm run admin-password`. Replaces the old built-in one. */
+  adminPasswordHash?: string;
   /** Bearer token for /api/v1/admin/*. Those routes answer 404 when it is unset. */
   adminToken?: string;
   /** Mixed into visitor ids before hashing, so the database alone can't link rows to cookies. */
@@ -32,11 +34,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const databaseConnections = Number(env['DB_MAX_CONNECTIONS'] || 3);
   if (!Number.isInteger(databaseConnections) || databaseConnections < 1) throw new Error('DB_MAX_CONNECTIONS must be a positive number');
 
+  const adminPasswordHash = env['ADMIN_PASSWORD_HASH']?.trim() || undefined;
+  if (adminPasswordHash && !/^[0-9a-f]{32}:[0-9a-f]{128}$/.test(adminPasswordHash)) throw new Error('ADMIN_PASSWORD_HASH is not valid; run npm run admin-password');
+
   return {
     databaseUrl,
     databaseCa: env['DATABASE_CA']?.replace(/\\n/g, '\n').trim() || undefined, // accepts one-line PEMs with \n
     databaseConnections,
     sessionSecret: secret(env, 'SESSION_SECRET', 32),
+    adminPasswordHash,
     adminToken: env['ADMIN_TOKEN'] ? secret(env, 'ADMIN_TOKEN', 32) : undefined,
     visitorHashSalt: secret(env, 'VISITOR_HASH_SALT', 16),
     moderation

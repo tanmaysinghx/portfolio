@@ -5,6 +5,7 @@ import { blogSlug, containsLink, isSlug, requireCommentBody, requireCommentName,
 import { VisitorService } from '../src/common/visitor.service.js';
 import { loadConfig } from '../src/config.js';
 import { connection } from '../src/database/database.service.js';
+import { ispName, readNetwork } from '../src/site/network.service.js';
 import { byMostRead, type PostInsight } from '../src/site/insights.service.js';
 import { testConfig } from './support.js';
 
@@ -53,7 +54,7 @@ test('comment ids sort by time', () => {
 
 test('ranking prefers readers, then time, then views', () => {
   const p = (slug: string, readers: number, readingSeconds: number, views: number): PostInsight =>
-    ({ slug, readers, readingSeconds, views, likes: 0, shares: 0, comments: 0, avgReadSeconds: 0 });
+    ({ slug, visitors: readers, readers, readingSeconds, views, likes: 0, shares: 0, comments: 0, avgReadSeconds: 0 });
   const posts = [p('a', 1, 900, 50), p('b', 3, 100, 1), p('c', 1, 900, 80), p('d', 0, 0, 500)];
   assert.deepEqual(posts.sort(byMostRead).map(x => x.slug), ['b', 'c', 'a', 'd']);
 });
@@ -76,4 +77,17 @@ test('config refuses missing or short secrets', () => {
   assert.throws(() => loadConfig({ ...env, SESSION_SECRET: 'short' }), /at least 32/);
   assert.throws(() => loadConfig({ ...env, VISITOR_HASH_SALT: undefined }), /required/);
   assert.throws(() => loadConfig({ ...env, COMMENT_MODERATION: 'maybe' }));
+});
+
+test('visitor networks come from the request headers', () => {
+  const read = (headers: Record<string, string>, remoteAddress = '') => readNetwork({ headers, socket: { remoteAddress } } as never);
+  assert.deepEqual(
+    read({ 'x-real-ip': '203.0.113.9', 'x-vercel-ip-country': 'BR', 'x-vercel-ip-country-region': 'SP', 'x-vercel-ip-city': 'S%C3%A3o%20Paulo', 'x-vercel-ip-as-number': '64500' }),
+    { ip: '203.0.113.9', country: 'BR', region: 'SP', city: 'São Paulo', asn: 64500 }
+  );
+  assert.deepEqual(read({}, '::ffff:127.0.0.1'), { ip: '127.0.0.1', country: '', region: '', city: '', asn: null });
+  assert.equal(read({ 'x-real-ip': '<script>' }), null);
+  assert.equal(ispName('24560 | IN | apnic | 2006-02-13 | AIRTELBROADBAND-AS-AP - Bharti Airtel Ltd., Telemedia Services, IN'), 'Bharti Airtel Ltd., Telemedia Services');
+  assert.equal(ispName('15169 | US | arin | 2000-03-30 | GOOGLE, US'), 'GOOGLE');
+  assert.equal(ispName(''), '');
 });

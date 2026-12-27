@@ -9,6 +9,11 @@ const COOKIE = 'visitor_id';
 
 const ONE_YEAR_S = 31_536_000;
 
+/** Do Not Track and Global Privacy Control are respected even if a client ignores them. */
+export function optedOut(request: Request): boolean {
+  return request.headers['dnt'] === '1' || request.headers['sec-gpc'] === '1';
+}
+
 /** Knows a visitor only by a random cookie. The database stores a salted hash of it, never the id. */
 @Injectable()
 export class VisitorService {

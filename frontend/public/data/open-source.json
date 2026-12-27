@@ -37,6 +37,16 @@
       "href": "https://github.com/tanmaysinghx/eggless-observability"
     }
   ],
+  "featured": {
+    "id": "rbeaver",
+    "name": "RBeaver",
+    "status": "Desktop app · pre-release",
+    "tagline": "The DBeaver you know, rebuilt in Rust",
+    "description": "A native database client with DBeaver’s layout, menus and shortcuts, and no JVM or web view. It works with PostgreSQL, MySQL, SQLite, DuckDB and more, shows the exact SQL before saving your edits, draws ER diagrams, and can join two databases and a CSV file in one query.",
+    "stack": ["Rust", "egui", "wgpu", "DuckDB"],
+    "href": "https://github.com/tanmaysinghx/rbeaver",
+    "website": "https://rbeaver.tanmaysinghx.com/"
+  },
   "librariesTitle": "Libraries & tools",
   "libraries": [
     {

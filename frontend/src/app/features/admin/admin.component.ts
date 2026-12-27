@@ -1,67 +1,83 @@
-import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Meta } from '@angular/platform-browser';
-import { ApiResponse, Insights } from '../../core/models/portfolio.model';
+import { BlogService } from '../../core/services/blog.service';
+import { AdminApiService, AdminOverview, duration, message } from './admin-api.service';
+import { AdminArticlesComponent } from './admin-articles.component';
 import { AdminChartComponent } from './admin-chart.component';
+import { AdminDatabaseComponent } from './admin-database.component';
+import { AdminResumeComponent } from './admin-resume.component';
+import { AdminVisitorsComponent } from './admin-visitors.component';
+
+const TABS = ['Overview', 'Articles', 'Visitors', 'Résumé', 'Database'] as const;
+type Tab = (typeof TABS)[number];
 
 @Component({
-  selector: 'app-admin', imports: [CommonModule, FormsModule, AdminChartComponent],
+  selector: 'app-admin',
+  imports: [DatePipe, FormsModule, AdminArticlesComponent, AdminChartComponent, AdminDatabaseComponent, AdminResumeComponent, AdminVisitorsComponent],
   templateUrl: './admin.component.html', styleUrl: './admin.component.scss'
 })
 export class AdminComponent implements OnInit, OnDestroy {
+  private readonly meta = inject(Meta);
+  private readonly blog = inject(BlogService);
+  readonly api = inject(AdminApiService);
+  readonly tabs = TABS; readonly time = duration;
   email = ''; password = '';
-  authenticated = signal(false); busy = signal(false); checking = signal(true);
-  error = signal(''); data = signal<Insights | null>(null);
-  query = signal(''); sort = signal<'views' | 'readers' | 'likes' | 'shares' | 'comments' | 'readingSeconds'>('views');
-  posts = computed(() => [...(this.data()?.posts ?? [])].filter(p => p.slug.includes(this.query().toLowerCase())).sort((a, b) => b[this.sort()] - a[this.sort()]));
-  top = computed(() => [...(this.data()?.posts ?? [])].sort((a, b) => b.views - a.views).slice(0, 8));
-  labels = computed(() => this.top().map(p => this.title(p.slug)));
-  views = computed(() => this.top().map(p => p.views));
-  readers = computed(() => this.top().map(p => p.readers));
-  engagement = computed(() => { const s = this.data()?.site; return s ? [s.likes, s.shares, s.comments] : []; });
+  tab = signal<Tab>('Overview'); readersOf = signal('');
+  busy = signal(false); checking = signal(true); error = signal(''); data = signal<AdminOverview | null>(null);
+
   cards = computed(() => { const s = this.data()?.site; return s ? [
-    { label: 'Page views', value: s.pageViews.toLocaleString(), detail: 'Across the whole site' },
-    { label: 'Unique visitors', value: s.visitors.toLocaleString(), detail: 'Recorded visitor IDs' },
-    { label: 'Post views', value: s.postViews.toLocaleString(), detail: 'Visits to your writing' },
-    { label: 'Average visit', value: this.duration(s.avgVisitSeconds), detail: 'Active time per visitor' },
-    { label: 'Likes', value: s.likes.toLocaleString(), detail: 'Reader appreciation' },
-    { label: 'Shares', value: s.shares.toLocaleString(), detail: 'Recorded share actions' },
-    { label: 'Comments', value: s.comments.toLocaleString(), detail: 'Published conversations' },
-    { label: 'Active time', value: this.duration(s.timeOnSiteSeconds), detail: 'Total time on site' }
+    { label: 'Visitors', value: s.visitors.toLocaleString(), detail: 'Different people, all time' },
+    { label: 'Page views', value: s.pageViews.toLocaleString(), detail: 'Once per person, page and day' },
+    { label: 'Average visit', value: duration(s.avgVisitSeconds), detail: 'Active time per person per day' },
+    { label: 'Time on articles', value: duration(s.readingSeconds), detail: `Of ${duration(s.timeOnSiteSeconds)} on the whole site` },
+    { label: 'Article views', value: s.postViews.toLocaleString(), detail: 'Once per person, article and day' },
+    { label: 'Likes', value: s.likes.toLocaleString(), detail: 'Across all articles' },
+    { label: 'Shares', value: s.shares.toLocaleString(), detail: 'Across all articles' },
+    { label: 'Comments', value: s.comments.toLocaleString(), detail: 'Published' }
   ] : []; });
-  constructor(private meta: Meta) {}
+  days = computed(() => (this.data()?.daily ?? []).map(d => new Date(`${d.day}T00:00:00Z`).toLocaleDateString('en', { day: 'numeric', month: 'short', timeZone: 'UTC' })));
+  traffic = computed(() => { const daily = this.data()?.daily ?? []; return [{ label: 'Page views', values: daily.map(d => d.pageViews) }, { label: 'Visitors', values: daily.map(d => d.visitors) }]; });
+  top = computed(() => {
+    const posts = [...(this.data()?.posts ?? [])].filter(p => p.readingSeconds).sort((a, b) => b.readingSeconds - a.readingSeconds).slice(0, 6);
+    return posts.map(p => ({ slug: p.slug, title: this.blog.posts().find(b => b.slug === p.slug)?.title ?? p.slug.replace(/-/g, ' '), seconds: p.readingSeconds, share: 100 * p.readingSeconds / posts[0].readingSeconds }));
+  });
+
   ngOnInit() { this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' }); void this.refresh(); }
   ngOnDestroy() { this.meta.removeTag('name="robots"'); }
-  title(slug: string) { return slug.replace(/-/g, ' '); }
-  duration(seconds: number) { return seconds >= 3600 ? `${(seconds / 3600).toFixed(1)}h` : seconds >= 60 ? `${Math.floor(seconds / 60)}m ${seconds % 60}s` : `${seconds}s`; }
+
+  showReaders(slug: string) { this.readersOf.set(slug); this.tab.set('Visitors'); }
+
   async login() {
     this.busy.set(true); this.error.set('');
     try {
-      const res = await fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: this.email, password: this.password }) });
-      if (!res.ok) throw new Error((await res.json()).error?.message || 'Unable to sign in.');
-      this.password = ''; this.authenticated.set(true); await this.refresh();
-    } catch (e) { this.error.set(e instanceof Error ? e.message : 'Unable to sign in.'); }
+      await this.api.post('', { email: this.email, password: this.password });
+      this.password = '';
+      await this.refresh();
+    } catch (e) { this.error.set(message(e)); }
     finally { this.busy.set(false); }
   }
+
+  /** Reloads the totals. The open tab reloads itself, because `data` is briefly empty. */
   async refresh() {
     this.busy.set(true); this.error.set('');
-    try {
-      const res = await fetch('/api/admin', { cache: 'no-store' });
-      if (res.status === 401) { this.authenticated.set(false); this.data.set(null); return; }
-      this.authenticated.set(true);
-      if (!res.ok) throw new Error('Stats are unavailable. Check that the backend is running, then retry.');
-      this.data.set((await res.json() as ApiResponse<Insights>).data);
-    } catch (e) { this.error.set(e instanceof Error ? e.message : 'Could not load statistics.'); }
+    this.data.set(null);
+    this.api.authenticated.set(true); // until the API says otherwise
+    try { this.data.set(await this.api.get<AdminOverview>()); }
+    catch (e) { if (this.api.authenticated()) this.error.set(message(e)); }
     finally { this.busy.set(false); this.checking.set(false); }
   }
+
+  /** After a cleanup: new totals without leaving the Database tab. */
+  async reloadTotals() {
+    try { this.data.set(await this.api.get<AdminOverview>()); } catch (e) { this.error.set(message(e)); }
+  }
+
   async logout() {
     this.busy.set(true);
-    try {
-      const res = await fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) });
-      if (!res.ok) throw new Error('Could not sign out. Please retry.');
-      this.authenticated.set(false); this.data.set(null); this.error.set('');
-    } catch { this.error.set('Could not sign out. Please retry.'); }
+    try { await this.api.post('', { action: 'logout' }); this.api.authenticated.set(false); this.data.set(null); this.error.set(''); }
+    catch { this.error.set('Could not sign out. Please try again.'); }
     finally { this.busy.set(false); }
   }
 }

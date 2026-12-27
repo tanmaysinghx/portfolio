@@ -1,39 +1,43 @@
 <main class="admin">
   @if (checking()) { <p role="status">Checking your session…</p> }
-  @else if (!authenticated()) {
+  @else if (!api.authenticated()) {
     <section class="login panel">
-      <span class="eyebrow">TANMAY SINGH / PRIVATE WORKSPACE</span>
-      <h1>A closer look.</h1><p class="muted">Sign in to see how your writing connects.</p>
+      <h1>Dashboard</h1><p class="muted">Sign in to see your visitors and article stats.</p>
       <form (ngSubmit)="login()">
         <label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="username" [(ngModel)]="email" required>
         <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" [(ngModel)]="password" required>
-        <button class="primary" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in →' }}</button>
+        <button class="primary" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
       </form>
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
     </section>
   } @else {
-    <header class="heading"><div><span class="eyebrow">PRIVATE WORKSPACE / ANALYTICS</span><h1>Your work, in numbers.</h1><p class="muted">A little perspective on the people behind the page views.</p></div>
-      <div class="actions"><button (click)="refresh()" [disabled]="busy()">{{ busy() ? 'Refreshing…' : '↻ Refresh' }}</button><button (click)="logout()" [disabled]="busy()">Sign out</button></div>
+    <header class="heading"><div><h1>Dashboard</h1>@if (data(); as stats) { <p class="muted">Updated {{ stats.generatedAt | date:'d MMM, HH:mm:ss' }}</p> }</div>
+      <div class="actions"><button (click)="refresh()" [disabled]="busy()">{{ busy() ? 'Refreshing…' : 'Refresh' }}</button><button (click)="logout()" [disabled]="busy()">Sign out</button></div>
     </header>
+    <nav class="tabs" aria-label="Dashboard sections">@for (name of tabs; track name) {
+      <button [class.active]="tab() === name" [attr.aria-current]="tab() === name ? 'page' : null" (click)="readersOf.set(''); tab.set(name)">{{ name }}</button> }</nav>
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
     @if (data(); as stats) {
-      <div class="meta"><span class="badge">ALL TIME</span><span>Last snapshot {{ stats.generatedAt | date:'medium' }}</span></div>
-      <section class="metrics" aria-label="Site totals">@for (card of cards(); track card.label) { <article class="panel metric"><p>{{ card.label }}</p><strong>{{ card.value }}</strong><span>{{ card.detail }}</span></article> }</section>
-      <section class="charts">
-        <article class="panel wide"><span class="eyebrow">01 / DISCOVERY</span><h2>Most-viewed stories</h2><p class="muted">Your top eight posts by recorded views.</p>
-          @if (top().length) { <app-admin-chart [labels]="labels()" [values]="views()" label="Post views" /> } @else { <p class="empty">No post activity yet.</p> }
-        </article>
-        <article class="panel"><span class="eyebrow">02 / CONNECTION</span><h2>Beyond the view</h2><p class="muted">How readers engage with your posts.</p>
-          @if (stats.site.likes + stats.site.shares + stats.site.comments > 0) { <app-admin-chart [labels]="['Likes', 'Shares', 'Comments']" [values]="engagement()" label="Engagement actions" type="doughnut" /> } @else { <p class="empty">Likes, shares, and comments will appear here.</p> }
-        </article>
-        <article class="panel wide"><span class="eyebrow">03 / ATTENTION</span><h2>Readers who stayed</h2><p class="muted">Visitors with at least {{ stats.readerThresholdSeconds }} seconds of active reading on your top posts.</p>
-          @if (top().length) { <app-admin-chart [labels]="labels()" [values]="readers()" label="Engaged readers" /> } @else { <p class="empty">Reading activity will appear here.</p> }
-        </article>
-        <article class="panel attention"><span class="eyebrow">TIME WELL SPENT</span><h2>{{ duration(stats.site.readingSeconds) }}</h2><p>Total active reading time.</p><hr><p>These are lifetime totals, not a daily traffic history. Active time excludes idle and hidden tabs.</p></article>
-      </section>
-      <section class="panel posts"><div class="heading"><div><span class="eyebrow">THE COMPLETE PICTURE</span><h2>Post performance</h2></div><div class="actions"><input aria-label="Filter posts" placeholder="Find a post…" [ngModel]="query()" (ngModelChange)="query.set($event)"><select aria-label="Sort posts" [ngModel]="sort()" (ngModelChange)="sort.set($event)"><option value="views">Most views</option><option value="readers">Most readers</option><option value="likes">Most likes</option><option value="shares">Most shares</option><option value="comments">Most comments</option><option value="readingSeconds">Reading time</option></select></div></div>
-        <div class="table-scroll"><table><thead><tr><th>Story</th><th>Views</th><th>Readers</th><th>Likes</th><th>Shares</th><th>Comments</th><th>Read time</th><th>Avg. read</th></tr></thead><tbody>@for (post of posts(); track post.slug) { <tr><td>{{ title(post.slug) }}</td><td>{{ post.views | number }}</td><td>{{ post.readers | number }}</td><td>{{ post.likes | number }}</td><td>{{ post.shares | number }}</td><td>{{ post.comments | number }}</td><td>{{ duration(post.readingSeconds) }}</td><td>{{ duration(post.avgReadSeconds) }}</td></tr> } @empty { <tr><td colspan="8">No posts match this view.</td></tr> }</tbody></table></div>
-      </section>
-    }
+      @switch (tab()) {
+        @case ('Overview') {
+          <section class="metrics" aria-label="Site totals">@for (card of cards(); track card.label) { <article class="panel metric"><p>{{ card.label }}</p><strong>{{ card.value }}</strong><span>{{ card.detail }}</span></article> }</section>
+          <div class="charts">
+            <section class="panel"><h2>Last 30 days</h2><p class="muted">Page views and visitors per day, in UTC.</p>
+              <app-admin-chart [labels]="days()" [series]="traffic()" label="Line chart of page views and visitors for each of the last 30 days. The table below has the numbers." />
+              <details><summary>Show as a table</summary><div class="table-scroll days"><table><thead><tr><th>Day</th><th>Page views</th><th>Visitors</th></tr></thead><tbody>@for (day of stats.daily; track day.day) { <tr><td>{{ day.day }}</td><td>{{ day.pageViews }}</td><td>{{ day.visitors }}</td></tr> }</tbody></table></div></details>
+            </section>
+            <section class="panel"><h2>Where the time goes</h2><p class="muted">Articles by total active reading time.</p>
+              @for (post of top(); track post.slug) {
+                <button class="rank" (click)="showReaders(post.slug)"><span>{{ post.title }}</span><strong>{{ time(post.seconds) }}</strong><span class="bar" aria-hidden="true"><i [style.width.%]="post.share"></i></span></button>
+              } @empty { <p class="empty">Reading time will appear here.</p> }
+            </section>
+          </div>
+        }
+        @case ('Articles') { <app-admin-articles [posts]="stats.posts" [threshold]="stats.readerThresholdSeconds" (readers)="showReaders($event)" /> }
+        @case ('Visitors') { <app-admin-visitors [(slug)]="readersOf" /> }
+        @case ('Résumé') { <app-admin-resume /> }
+        @case ('Database') { <app-admin-database (changed)="reloadTotals()" /> }
+      }
+    } @else if (busy()) { <p class="empty" role="status">Loading…</p> }
   }
 </main>

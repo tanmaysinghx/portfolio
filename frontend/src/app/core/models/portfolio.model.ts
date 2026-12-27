@@ -115,6 +115,12 @@ export interface PublishedPackage {
   href: string;
 }
 
+/** A project with its own website, shown on its own. */
+export interface FeaturedProject extends EcosystemApp {
+  status: string;
+  website: string;
+}
+
 export interface OpenSourceConfig {
   heading: string;
   highlight: string;
@@ -122,6 +128,7 @@ export interface OpenSourceConfig {
   githubLink: Link;
   hub: EcosystemApp;
   satellites: EcosystemApp[];
+  featured: FeaturedProject;
   librariesTitle: string;
   libraries: Library[];
   npmTitle: string;
@@ -255,6 +262,8 @@ export interface PostInsight {
   likes: number;
   shares: number;
   comments: number;
+  /** People with any reading time on the post. */
+  visitors: number;
   /** Visitors who actively read for at least readerThresholdSeconds. */
   readers: number;
   readingSeconds: number;

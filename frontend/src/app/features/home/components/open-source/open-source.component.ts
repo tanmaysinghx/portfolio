@@ -95,6 +95,25 @@ const HUB_POSITION = { x: 50, y: 47 };
           </article>
         </div>
 
+        <!-- Featured project -->
+        <article *ngIf="oss?.featured as app" class="bg-bg border border-hair p-7 sm:p-8 mb-16 grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-6 lg:gap-12">
+          <div class="flex flex-col gap-4">
+            <span class="font-mono text-[11px] tracking-[0.08em] uppercase text-accent">{{ app.status }}</span>
+            <h3 class="m-0 text-[clamp(28px,3vw,40px)] font-medium tracking-[-0.025em] leading-[1.05]">{{ app.name }}</h3>
+            <p class="m-0 font-serif italic text-[clamp(20px,2vw,26px)] leading-[1.3] text-fg">{{ app.tagline }}</p>
+          </div>
+          <div class="flex flex-col gap-5">
+            <p class="m-0 text-muted text-[15px] leading-[1.7]">{{ app.description }}</p>
+            <div class="flex flex-wrap gap-1.5">
+              <span *ngFor="let s of app.stack" class="font-mono text-[10px] tracking-[0.06em] uppercase px-2 py-1 border border-hair-2 text-muted">{{ s }}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-6">
+              <a [href]="app.website" target="_blank" rel="noopener noreferrer" class="primary-cta text-[13px] px-4 py-2.5">Visit website ↗</a>
+              <a [href]="app.href" target="_blank" rel="noopener noreferrer" class="inline-link"><span>View on GitHub</span><span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+        </article>
+
         <!-- Libraries -->
         <div class="flex items-baseline justify-between gap-4 mb-5">
           <h3 class="m-0 text-[clamp(22px,2.4vw,28px)] font-medium tracking-[-0.02em]">{{ oss?.librariesTitle }}</h3>

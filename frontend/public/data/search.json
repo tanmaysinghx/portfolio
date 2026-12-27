@@ -8,6 +8,7 @@
   { "category": "Project", "title": "Hidenseek VPN", "description": "Self-hosted WireGuard VPN with Portal SSO sign-in", "href": "#open-source", "keywords": "vpn wireguard tauri android linux windows" },
   { "category": "Project", "title": "OpenCourier", "description": "Notification platform: email, SMS, push and webhooks", "href": "#open-source", "keywords": "notification email sms push webhook rabbitmq template" },
   { "category": "Project", "title": "Eggless Observability", "description": "Logs and telemetry platform in a single JAR", "href": "#open-source", "keywords": "observability logs telemetry monitoring websocket" },
+  { "category": "Project", "title": "RBeaver", "description": "DBeaver’s interface, rebuilt as a native Rust database client", "href": "https://rbeaver.tanmaysinghx.com/", "keywords": "rust database client sql dbeaver egui postgres mysql sqlite duckdb desktop" },
   { "category": "Library", "title": "BrewQ MQ", "description": "Postgres-backed background jobs for Spring Boot", "href": "#open-source", "keywords": "jobs queue background scheduler postgres retry" },
   { "category": "Library", "title": "Cipher Spring Boot Starter", "description": "Field-level encryption for JPA, Jackson and AOP", "href": "#open-source", "keywords": "encryption crypto aes security jpa blind index" },
   { "category": "Library", "title": "TranscodeX SDK", "description": "FFmpeg pipelines, HLS streaming and encryption in Java", "href": "#open-source", "keywords": "video ffmpeg hls transcode media" },

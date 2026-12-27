@@ -9,4 +9,5 @@
   <app-footer *ngIf="!layout.immersive()"></app-footer>
   <app-game-dock *ngIf="!layout.immersive()"></app-game-dock>
   <app-search-modal *ngIf="!layout.immersive()"></app-search-modal>
+  @defer (when resume.formOpen()) { @if (resume.formOpen()) { <app-resume-form /> } }
 </div>

@@ -1,7 +1,7 @@
 {
   "name": "portfolio-backend",
   "version": "1.0.0",
-  "description": "API for tanmaysinghx.com: reactions, comments and site analytics, backed by MySQL.",
+  "description": "API for tanmaysinghx.com: reactions, comments and site analytics, backed by Postgres.",
   "private": true,
   "type": "module",
   "engines": {
@@ -10,6 +10,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "npm run build && node scripts/dev.mjs",
+    "admin-password": "node scripts/admin-password.mjs",
     "start": "node dist/src/main.js",
     "test": "npm run build && node --test \"dist/test/*.test.js\""
   },

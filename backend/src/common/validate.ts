@@ -4,6 +4,9 @@ const NAME_MAX = 60;
 const BODY_MIN = 2;
 const BODY_MAX = 1000;
 export const SHARE_CHANNELS = ['copy', 'linkedin', 'x', 'native'] as const;
+/** Where the résumé links are. */
+export const RESUME_SOURCES = ['hero', 'footer', 'search'] as const;
+export type ResumeSource = (typeof RESUME_SOURCES)[number];
 export type ShareChannel = (typeof SHARE_CHANNELS)[number];
 
 /** Post slugs are folder names under frontend/public/posts. */
@@ -55,6 +58,28 @@ export function requireCommentBody(value: string): string {
   const body = cleanText(value, true);
   if (length(body) < BODY_MIN || length(body) > BODY_MAX) throw new ApiError(400, `Comment must be ${BODY_MIN}–${BODY_MAX} characters.`);
   return body;
+}
+
+/** The optional form after a résumé download: any field may be blank, but not all of them. */
+export function requireContact(body: Record<string, unknown>): { name: string; email: string; company: string; message: string } {
+  const field = (key: string, label: string, max: number) => {
+    const value = body[key] ?? '';
+    if (typeof value !== 'string') throw new ApiError(400, `${label} must be text.`);
+    const text = cleanText(value, key === 'message');
+    if (length(text) > max) throw new ApiError(400, `${label} must be at most ${max} characters.`);
+    return text;
+  };
+  const contact = { name: field('name', 'Name', NAME_MAX), email: field('email', 'Email', 254), company: field('company', 'Company', 100), message: field('message', 'Message', BODY_MAX) };
+  if (contact.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email)) throw new ApiError(400, 'Enter a valid email address, or leave it blank.');
+  if (!Object.values(contact).some(Boolean)) throw new ApiError(400, 'Fill in at least one field.');
+  return contact;
+}
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+export function requireId(value: unknown, kind: string): string {
+  if (typeof value !== 'string' || !UUID.test(value)) throw new ApiError(400, `Invalid ${kind} id.`);
+  return value.toLowerCase();
 }
 
 export function containsLink(text: string): boolean {

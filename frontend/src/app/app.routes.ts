@@ -40,6 +40,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/sudoku/sudoku.component').then(m => m.SudokuComponent)
   },
   {
+    path: 'privacy',
+    title: 'Privacy · Tanmay Singh',
+    loadComponent: () => import('./features/privacy/privacy.component').then(m => m.PrivacyComponent)
+  },
+  {
     path: '**',
     title: 'Page not found · Tanmay Singh',
     loadComponent: () => import('./features/not-found/dino-not-found.component').then(m => m.DinoNotFoundComponent)

@@ -136,6 +136,7 @@ async function writeAppPages(template) {
   const pages = [
     { file: 'sudoku', title: `Sudoku · ${AUTHOR}`, description: `Play Sudoku in the browser, built by ${AUTHOR}.` },
     { file: 'play', title: `Dino run · ${AUTHOR}`, description: `Play a dinosaur running game in the browser, built by ${AUTHOR}.` },
+    { file: 'privacy', title: `Privacy · ${AUTHOR}`, description: `What ${AUTHOR}’s site records about visits, and how to opt out.` },
     { file: 'admin', title: `Analytics · ${AUTHOR}`, description: 'Private page.', extra: noindex },
     { file: '404', title: `Page not found · ${AUTHOR}`, description: 'This page could not be found.', extra: noindex }
   ];

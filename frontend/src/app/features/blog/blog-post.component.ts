@@ -16,6 +16,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
 import { BlogService } from '../../core/services/blog.service';
+import { AnalyticsService } from '../../core/services/analytics.service';
 import { ReadingProgressService, ReadingState } from '../../core/services/reading-progress.service';
 import { BlogStats, ShareChannel } from '../../core/models/portfolio.model';
 import { TocEntry, renderMarkdown } from './markdown';
@@ -251,6 +252,7 @@ const HEADER_OFFSET = 88;
 export class BlogPostComponent {
   private route = inject(ActivatedRoute);
   private blog = inject(BlogService);
+  private readonly analytics = inject(AnalyticsService);
   private reading = inject(ReadingProgressService);
   private title = inject(Title);
   private metaTags = inject(Meta);
@@ -434,7 +436,7 @@ export class BlogPostComponent {
       const viewed = this.viewedThisSession();
       const stats = viewed.includes(slug)
         ? await this.blog.getStats(slug)
-        : await this.blog.recordView(slug);
+        : await this.analytics.identified.then(() => this.blog.recordView(slug));
       if (!viewed.includes(slug)) {
         try { sessionStorage.setItem(VIEWED_KEY, JSON.stringify([...viewed, slug])); } catch { /* Optional browser storage. */ }
       }

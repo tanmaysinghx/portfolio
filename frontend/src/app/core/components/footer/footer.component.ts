@@ -44,6 +44,7 @@ import { PortfolioDataService } from '../../services/portfolio-data.service';
             <div class="mt-[6px] text-[13px] text-muted">
               {{ footer()?.tagline }}
             </div>
+            <a href="/privacy" class="inline-block mt-2 text-[13px] text-muted hover:text-accent transition-colors">Privacy</a>
           </div>
 
           <div *ngFor="let col of footer()?.columns">

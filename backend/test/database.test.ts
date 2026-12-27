@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, describe, test } from 'node:test';
+import { AdminSessionService } from '../src/admin/admin-session.service.js';
 import { DatabaseService } from '../src/database/database.service.js';
 import { ADMIN_TOKEN, startApp, testConfig } from './support.js';
 
@@ -42,6 +43,8 @@ describe('with a database', { skip: url ? false : 'TEST_DATABASE_URL is not set'
     const react = (visitor: string, body: object) => api.post('/api/stats', { slug, ...body }, as(visitor));
     await Promise.all([1, 2, 3].map(() => react(a, { action: 'view' })));
     await react(b, { action: 'view' });
+    const optedOut = await api.post('/api/stats', { slug, action: 'view' }, { dnt: '1' });
+    assert.deepEqual([optedOut.data.views, optedOut.headers.get('set-cookie')], [2, null]);
     await react(a, { action: 'like' });
     await react(a, { action: 'like' });
     await react(a, { action: 'share', channel: 'x' });
@@ -107,8 +110,67 @@ describe('with a database', { skip: url ? false : 'TEST_DATABASE_URL is not set'
     assert.ok(data.site.pageViews >= 1 && data.site.readingSeconds >= 50);
     for (const value of Object.values(data.site)) assert.ok(Number.isSafeInteger(value));
     assert.deepEqual(data.posts.find((p: any) => p.slug === slug),
-      { slug, views: 0, likes: 1, shares: 0, comments: 0, readers: 1, readingSeconds: 50, avgReadSeconds: 50 });
+      { slug, views: 0, likes: 1, shares: 0, comments: 0, visitors: 2, readers: 1, readingSeconds: 50, avgReadSeconds: 50 });
     const [{ n }] = await db.rows<{ n: number }>('SELECT COUNT(*)::int AS n FROM site_page_views WHERE path = $1', [path]);
     assert.equal(n, 1);
+  });
+
+  test('the dashboard shows who read what, from where, and can clean up', async () => {
+    const slug = slugFor('visitors');
+    const path = `/blog/${slug}`;
+    const visitor = randomUUID();
+    const from = (ip: string, city: string) => ({
+      ...as(visitor), 'x-real-ip': ip, 'x-vercel-ip-country': 'IN', 'x-vercel-ip-country-region': 'MH', 'x-vercel-ip-city': city, 'x-vercel-ip-as-number': '64500'
+    });
+    await db.execute('INSERT INTO isps (asn, name, created_at) VALUES (64500, $1, $2) ON CONFLICT DO NOTHING', ['Test ISP', new Date()]);
+    await api.post('/api/track', { type: 'pageview', path }, from('203.0.113.7', 'Mumbai'));
+    await api.post('/api/track', { type: 'engagement', path, seconds: 42 }, from('203.0.113.8', 'Navi%20Mumbai'));
+    await api.post('/api/resume/download', { source: 'hero' }, as(visitor));
+    const contact = { name: 'Asha', email: 'asha@example.com', company: 'Acme', message: 'Hello\nthere' };
+    assert.equal((await api.post('/api/resume/contact', contact, as(visitor))).status, 201);
+
+    const admin = { cookie: `portfolio_admin=${api.app.get(AdminSessionService).issue(Math.floor(Date.now() / 1000) + 60)}` };
+    const overview = (await api.get('/api/admin', admin)).data;
+    assert.equal(overview.daily.length, 30);
+    assert.ok(overview.daily.at(-1).pageViews >= 1);
+
+    const list = async () => (await api.get(`/api/admin/visitors?slug=${slug}`, admin)).data;
+    const { visitors, total } = await list();
+    assert.equal(total, 1);
+    const [{ networks, pages, seconds, resumeDownloads }] = visitors;
+    assert.deepEqual([seconds, resumeDownloads, pages], [42, 1, [{ path, days: 1, seconds: 42 }]]);
+    assert.deepEqual(networks.map(({ lastSeen: _, ...n }: any) => n), [
+      { ip: '203.0.113.8', country: 'IN', region: 'MH', city: 'Navi Mumbai', isp: 'Test ISP' },
+      { ip: '203.0.113.7', country: 'IN', region: 'MH', city: 'Mumbai', isp: 'Test ISP' }
+    ]);
+    assert.ok(!JSON.stringify((await api.get('/api/insights')).data).includes('203.0.113'));
+
+    const resume = (await api.get('/api/admin/resume', admin)).data;
+    assert.ok(resume.downloads >= 1 && resume.people >= 1);
+    const saved = resume.contacts.find((c: any) => c.email === contact.email);
+    assert.equal(saved.message, contact.message);
+    assert.equal((await api.send('DELETE', `/api/admin/resume/contacts/${saved.id}`, undefined, admin)).status, 200);
+    assert.equal((await api.send('DELETE', `/api/admin/resume/contacts/${saved.id}`, undefined, admin)).status, 404);
+
+    const database = (await api.get('/api/admin/database', admin)).data;
+    assert.ok(database.bytes > 0 && database.tables.length === 8);
+
+    // Age this test's rows, so the cleanups below can't touch anything recent.
+    const old = new Date(Date.now() - 4000 * 86_400_000);
+    await db.execute('UPDATE visitor_networks SET last_seen = $1 WHERE ip IN ($2, $3)', [old, '203.0.113.7', '203.0.113.8']);
+    await db.execute('UPDATE site_page_views SET created_at = $1 WHERE path = $2', [old, path]);
+    await db.execute('UPDATE site_engagement SET updated_at = $1 WHERE path = $2', [old, path]);
+    const cleanup = async (target: string, confirm?: boolean) => (await api.post('/api/admin/cleanup', { target, olderThanDays: 3650, confirm }, admin)).data;
+    assert.deepEqual(await cleanup('ips'), { target: 'ips', olderThanDays: 3650, rows: 2, deleted: false });
+    assert.equal((await list()).visitors[0].networks.length, 2);
+    assert.deepEqual(await cleanup('ips', true), { target: 'ips', olderThanDays: 3650, rows: 2, deleted: true });
+    assert.equal((await list()).visitors[0].networks.length, 0);
+    assert.equal((await cleanup('activity', true)).rows, 2);
+    assert.equal((await list()).total, 0);
+    assert.equal((await cleanup('rejected-comments')).rows, 0);
+    for (const body of [{ target: 'blog_comments', olderThanDays: 1 }, { target: 'ips', olderThanDays: -1 }, { target: 'ips' }]) {
+      assert.equal((await api.post('/api/admin/cleanup', body, admin)).status, 400);
+    }
+    await db.execute("DELETE FROM resume_downloads WHERE created_at > $1", [new Date(Date.now() - 60_000)]);
   });
 });

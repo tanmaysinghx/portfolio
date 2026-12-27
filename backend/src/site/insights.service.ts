@@ -7,6 +7,9 @@ const CACHE_MS = 30_000;
 
 export interface PostInsight {
   slug: string; views: number; likes: number; shares: number; comments: number;
+  /** People with any reading time on the post. */
+  visitors: number;
+  /** Of those, the ones who passed the threshold. */
   readers: number; readingSeconds: number; avgReadSeconds: number;
 }
 
@@ -37,6 +40,11 @@ export class InsightsService {
     if (this.cached && Date.now() - this.cached.at < CACHE_MS) return Promise.resolve(this.cached.value);
     this.pending ??= this.refresh().finally(() => { this.pending = undefined; });
     return this.pending;
+  }
+
+  /** Makes the next request recount, after data was deleted. */
+  clear(): void {
+    this.cached = undefined;
   }
 
   private async refresh(): Promise<Insights> {
@@ -72,8 +80,8 @@ export class InsightsService {
         "SELECT slug, COUNT(*)::int AS comments FROM blog_comments WHERE status = 'published' GROUP BY slug"
       ),
       // Per post: total seconds, and visitors whose total time on it passes the threshold.
-      this.db.rows<Pick<PostInsight, 'slug' | 'readingSeconds' | 'readers'>>(
-        `SELECT slug, SUM(total)::float8 AS "readingSeconds", COUNT(*) FILTER (WHERE total >= $1)::int AS readers
+      this.db.rows<Pick<PostInsight, 'slug' | 'readingSeconds' | 'visitors' | 'readers'>>(
+        `SELECT slug, SUM(total)::float8 AS "readingSeconds", COUNT(*)::int AS visitors, COUNT(*) FILTER (WHERE total >= $1)::int AS readers
          FROM (SELECT slug, visitor_hash, SUM(seconds) AS total
                FROM site_engagement WHERE slug <> '' GROUP BY slug, visitor_hash) per_visitor
          GROUP BY slug`,
@@ -83,7 +91,7 @@ export class InsightsService {
 
     const bySlug = new Map<string, PostInsight>();
     for (const row of [...events, ...comments, ...reading]) {
-      const empty = { slug: row.slug, views: 0, likes: 0, shares: 0, comments: 0, readers: 0, readingSeconds: 0, avgReadSeconds: 0 };
+      const empty = { slug: row.slug, views: 0, likes: 0, shares: 0, comments: 0, visitors: 0, readers: 0, readingSeconds: 0, avgReadSeconds: 0 };
       bySlug.set(row.slug, { ...(bySlug.get(row.slug) ?? empty), ...row });
     }
     const posts = [...bySlug.values()]

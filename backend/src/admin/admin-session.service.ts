@@ -5,9 +5,9 @@ import { ApiError } from '../common/api-error.js';
 import { CONFIG, type Config } from '../config.js';
 
 const EMAIL = 'tanmaysinghx@gmail.com';
-const PASSWORD_HASH = Buffer.from('ccf8edb47c5865351faf5d491b2f4aae0c343ab273ea0b052079d94a55c47e2c407ad7306a5b742e0e328bfbb1bb253e25749029c78d8439670274a7bf768267', 'hex');
-/** Part of the stored hash: changing it means setting the password again. */
-const PASSWORD_SALT = 'selfie-admin-v1';
+/** Used only until ADMIN_PASSWORD_HASH is set. This repo is public, so set it. */
+const OLD_PASSWORD_HASH = Buffer.from('ccf8edb47c5865351faf5d491b2f4aae0c343ab273ea0b052079d94a55c47e2c407ad7306a5b742e0e328bfbb1bb253e25749029c78d8439670274a7bf768267', 'hex');
+const OLD_PASSWORD_SALT = 'selfie-admin-v1';
 export const SESSION_SECONDS = 8 * 60 * 60;
 /** Per function instance, across all callers. */
 const ATTEMPTS_PER_MINUTE = 10;
@@ -31,8 +31,9 @@ export class AdminSessionService {
     if (this.attempts.length >= ATTEMPTS_PER_MINUTE) throw new ApiError(429, 'Too many sign-in attempts. Try again in a minute.', 60);
     this.attempts.push(now);
 
-    const hash = await derive(password, PASSWORD_SALT, 64);
-    if (!timingSafeEqual(hash, PASSWORD_HASH) || email.trim().toLowerCase() !== EMAIL) throw invalid;
+    const [salt, stored] = this.config.adminPasswordHash?.split(':') ?? [];
+    const hash = await derive(password, salt ?? OLD_PASSWORD_SALT, 64);
+    if (!timingSafeEqual(hash, stored ? Buffer.from(stored, 'hex') : OLD_PASSWORD_HASH) || email.trim().toLowerCase() !== EMAIL) throw invalid;
     return this.issue(Math.floor(now / 1000) + SESSION_SECONDS);
   }
 

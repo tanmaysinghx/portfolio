@@ -4,7 +4,7 @@ import pg from 'pg';
 import { StorageUnavailableError } from '../common/api-error.js';
 import { CONFIG, type Config } from '../config.js';
 
-type Param = string | number | Date;
+type Param = string | number | Date | string[] | null;
 
 // dist/src/database -> backend/migrations
 const MIGRATIONS = new URL('../../../migrations/', import.meta.url);

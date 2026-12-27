@@ -1,5 +1,6 @@
 // What the API does with no database: nothing here needs Postgres.
 import assert from 'node:assert/strict';
+import { scryptSync } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { AdminSessionService } from '../src/admin/admin-session.service.js';
 import { ADMIN_TOKEN, startApp, testConfig } from './support.js';
@@ -42,7 +43,11 @@ test('validates input before touching the database', async () => {
     ['/api/comments', { slug: 'post', name: 'A' }],
     ['/api/track', { type: 'pageview', path: 'nope' }],
     ['/api/track', { type: 'engagement', path: '/', seconds: 999 }],
-    ['/api/track', { type: 'click', path: '/' }]
+    ['/api/track', { type: 'click', path: '/' }],
+    ['/api/resume/download', { source: 'email' }],
+    ['/api/resume/contact', { name: ' ', email: '' }],
+    ['/api/resume/contact', { email: 'not-an-email' }],
+    ['/api/resume/contact', { name: 'x'.repeat(61) }]
   ];
   for (const [path, body] of bad) assert.equal((await api.post(path, body)).status, 400, JSON.stringify(body));
 });
@@ -58,9 +63,27 @@ test('new visitors get a cookie even when the database is down', async () => {
 
 test('honours Do Not Track, and the honeypot never reaches the database', async () => {
   assert.equal((await api.post('/api/track', { type: 'pageview', path: '/' }, { dnt: '1' })).status, 204);
+  assert.equal((await api.post('/api/resume/download', { source: 'hero' }, { dnt: '1' })).status, 204);
+  assert.equal((await api.post('/api/resume/contact', { name: 'Bot', website: 'http://spam' })).status, 201);
   const bot = await api.post('/api/comments', { slug: 'post', name: 'Bot', body: 'buy now', website: 'http://spam' });
   assert.equal(bot.status, 201);
   assert.equal(bot.data.status, 'pending');
+});
+
+test('every dashboard route needs a session', async () => {
+  const id = '01890000-0000-7000-8000-000000000000';
+  for (const path of ['', '/visitors', '/resume', '/database']) assert.equal((await api.get(`/api/admin${path}`)).status, 401, path);
+  assert.equal((await api.post('/api/admin/cleanup', { target: 'ips', olderThanDays: 0, confirm: true })).status, 401);
+  assert.equal((await api.send('DELETE', `/api/admin/resume/contacts/${id}`)).status, 401);
+});
+
+test('ADMIN_PASSWORD_HASH replaces the built-in password', async () => {
+  const salt = '0123456789abcdef0123456789abcdef';
+  const other = await startApp({ ...testConfig(), adminPasswordHash: `${salt}:${scryptSync('a new password', salt, 64).toString('hex')}` });
+  const login = (password: string) => other.post('/api/admin', { email: 'tanmaysinghx@gmail.com', password });
+  assert.equal((await login('a new password')).status, 200);
+  assert.equal((await login('wrong')).status, 401);
+  await other.app.close();
 });
 
 test('dashboard sessions are signed, expire, and can be cleared', async () => {
