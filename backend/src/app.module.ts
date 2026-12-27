@@ -1,0 +1,34 @@
+import { DynamicModule, Module } from '@nestjs/common';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { AdminController } from './admin/admin.controller.js';
+import { AdminSessionService } from './admin/admin-session.service.js';
+import { ModerationController } from './admin/moderation.controller.js';
+import { CommentsController } from './blog/comments.controller.js';
+import { CommentsService } from './blog/comments.service.js';
+import { StatsController } from './blog/stats.controller.js';
+import { StatsService } from './blog/stats.service.js';
+import { ApiErrorFilter } from './common/api-error.filter.js';
+import { VisitorService } from './common/visitor.service.js';
+import { WriteGuard } from './common/write.guard.js';
+import { CONFIG, type Config } from './config.js';
+import { DatabaseService } from './database/database.service.js';
+import { HealthController } from './health/health.controller.js';
+import { InsightsService } from './site/insights.service.js';
+import { SiteController } from './site/site.controller.js';
+import { TrackingService } from './site/tracking.service.js';
+
+@Module({})
+export class AppModule {
+  static with(config: Config): DynamicModule {
+    return {
+      module: AppModule,
+      controllers: [HealthController, StatsController, CommentsController, SiteController, AdminController, ModerationController],
+      providers: [
+        { provide: CONFIG, useValue: config },
+        { provide: APP_FILTER, useClass: ApiErrorFilter },
+        { provide: APP_GUARD, useClass: WriteGuard },
+        DatabaseService, VisitorService, StatsService, CommentsService, TrackingService, InsightsService, AdminSessionService
+      ]
+    };
+  }
+}

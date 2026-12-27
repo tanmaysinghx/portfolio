@@ -62,7 +62,7 @@ const HEADER_OFFSET = 88;
               </div>
             </div>
             <div *ngIf="post.tags.length" class="post-tags" aria-label="Topics">
-              <a *ngFor="let tag of post.tags" routerLink="/blog" [queryParams]="{ tag }" class="post-tag">{{ tag }}</a>
+              <a *ngFor="let tag of post.tags" [routerLink]="['/blog/topic', tag]" class="post-tag">{{ tag }}</a>
             </div>
           </div>
         </header>

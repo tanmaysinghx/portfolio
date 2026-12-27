@@ -1,13 +1,11 @@
 {
-  "name": "selfie-portfolio",
+  "name": "portfolio",
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
     "blog": "node scripts/build-blog.mjs --drafts",
     "prestart": "node scripts/build-blog.mjs --drafts",
-    "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/dev-with-api.mjs",
-    "start:api": "npm start",
-    "test:api": "node --test scripts/test-api.mjs",
+    "start": "ng serve --proxy-config proxy.api.cjs",
     "prebuild": "node scripts/build-blog.mjs",
     "build": "ng build",
     "postbuild": "node scripts/prerender-blog.mjs",

@@ -1,6 +1,4 @@
-const target = process.env.SELFIE_DEV_GATEWAY_URL;
-if (!target) throw new Error('Start the development server with npm start to configure the API gateway.');
-
+// `npm start` sends /api to a local backend. The Host header is kept, so its same-site check passes.
 module.exports = {
-  '/api/**': { target, secure: false, changeOrigin: false }
+  '/api/**': { target: process.env.BACKEND_URL || 'http://127.0.0.1:8787', changeOrigin: false }
 };

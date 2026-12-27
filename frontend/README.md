@@ -1,72 +1,36 @@
-# SelfiePortfolio
+# portfolio frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.0.4.
+The Angular 21 site behind [tanmaysinghx.com](https://www.tanmaysinghx.com). For setup and deployment, start with the [project README](../README.md).
 
-## Development server
+## Commands
 
-To start a local development server, run:
+| Command | What it does |
+| --- | --- |
+| `npm start` | Dev server on `http://localhost:4200`, with drafts; sends `/api` to the backend |
+| `npm run build` | Production build, then prerenders the pages, sitemap and RSS feed |
+| `npm test` | Unit tests (Vitest) |
+| `npm run blog` | Rebuilds `public/posts/index.json`, drafts included |
 
-```bash
-npm start
+## Layout
+
+```text
+public/data/         Portfolio content as JSON
+public/posts/        Blog posts, one folder each
+scripts/             Blog index, prerendering
+src/app/core/        Header, footer, search, shared services
+src/app/features/    home, blog, admin, sudoku, not-found
+_template-archive/   Unused sections from the original template
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## How `/api` reaches the backend
 
-API requests are forwarded through a local gateway to `BACKEND_URL` (configured as `https://selfie.tanmaysinghx.com/`). The gateway loads `.env` and then `.env.local`, which takes precedence. Set `BACKEND_API_KEY` in your local env file; it stays server-side. Restart `npm start` after changing these settings. Browser requests still show the local `/api` URL because the gateway makes the remote call.
+The site always calls its own `/api`. In production, that is the NestJS backend running as a Vercel function in the same project.
 
-The backend URL defaults to `https://selfie.tanmaysinghx.com/` in `api/_lib/backend.ts`, including on Vercel. `BACKEND_URL` is an optional environment override. Configure the secret `BACKEND_API_KEY` in Vercel's environment variables and redeploy to apply changes. The health endpoint's `env.BACKEND_URL` field reports whether an environment override is present; `false` is normal when using the code default.
+Locally, `proxy.api.cjs` forwards it to `http://127.0.0.1:8787`, or to `BACKEND_URL` if that is set. If nothing is running there, reactions and comments show their offline state.
 
 ## Private analytics
 
-Open `/admin` directly; no public navigation link is added. The fixed administrator login is checked server-side against a password hash in `api/admin.ts`. An HttpOnly, SameSite cookie grants an eight-hour session. `BACKEND_API_KEY` signs sessions and authenticates backend requests; it must match the deployed backend's `SERVICE_API_KEY`. Configure it in Vercel's Production environment and in local `.env.local`. Never commit the key.
+`/admin` shows site totals, post views, engaged readers and a sortable post table. Nothing on the site links to it, and admin visits aren't counted.
 
-The dashboard shows lifetime site totals, post views, engaged readers, engagement actions, and a searchable, sortable post table. It does not invent daily history. Admin visits are excluded from client analytics. Stats errors are shown explicitly; use `/api/health` to distinguish `not_configured` (missing key) from `unauthorized` (wrong key).
-
-Run `npm run test:api` for gateway/session tests and `node frontend/node_modules/typescript/bin/tsc -p tsconfig.json` from the repository root for API type checking.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
-"# selfie-portfolio" 
+- **Sign-in** is checked by the backend against a password hash. It sets an HttpOnly, SameSite cookie that lasts eight hours.
+- **If stats fail,** open `/api/health`. `{"status":"ok"}` means the backend and its database are up.

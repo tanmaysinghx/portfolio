@@ -93,6 +93,9 @@ async function main() {
       continue;
     }
 
+    const badTag = (data.tags ?? []).find(tag => !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(tag));
+    if (badTag) throw new Error(`[blog] ${entry.name}: tag "${badTag}" must be lowercase words joined by dashes, because it becomes a URL`);
+
     search.push({ slug: entry.name, sections: searchSections(renderMarkdown(body, entry.name).html) });
     const asset = p => (p && !/^(https?:)?\//.test(p) ? `/posts/${entry.name}/${p}` : p);
     posts.push({

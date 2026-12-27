@@ -28,6 +28,7 @@ npm-debug.log
 yarn-error.log
 __screenshots__/
 
-# Backend (Rust)
-backend/target/
+# Backend (NestJS)
+backend/node_modules/
+backend/dist/
 node_modules

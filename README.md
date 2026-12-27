@@ -1,49 +1,104 @@
-# selfie-portfolio
+# portfolio
 
-Source for [tanmaysinghx.com](https://www.tanmaysinghx.com): a portfolio and blog.
+[![CI](https://github.com/tanmaysinghx/portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/tanmaysinghx/portfolio/actions/workflows/ci.yml)
 
-```text
-frontend/   Angular 21 site + Vercel functions (api/) — deployed on Vercel
-backend/    Rust (Axum + SQLx) API for views, likes, shares and comments — MySQL, deployed as a container
-api/        Re-exports of frontend/api for Vercel builds from the repo root
-```
+Source for **[tanmaysinghx.com](https://www.tanmaysinghx.com)**, the portfolio and [blog](https://www.tanmaysinghx.com/blog) of Tanmay Singh, a Java full-stack engineer.
+
+- **Portfolio:** work history, open-source projects, stack and a small interactive terminal, all driven by JSON files.
+- **Blog:** Markdown posts, grouped into topic pages, with Mermaid diagrams, interactive charts and playable system-design simulations.
+- **Reader features:** search, saved reading progress, likes, shares and comments.
+- **First-party analytics:** views and active reading time, with no third-party trackers. Do Not Track and Global Privacy Control are honoured.
+- **Prerendered for search:** static HTML, Open Graph tags, JSON-LD, a sitemap and RSS for every post.
+- **Extras:** seasonal themes, [Sudoku](https://www.tanmaysinghx.com/sudoku) and a [dino game](https://www.tanmaysinghx.com/play) that doubles as the 404 page.
+
+## Architecture
 
 ```mermaid
 flowchart LR
-  B[Browser] -->|same origin /api/stats, /api/comments| V[Vercel functions<br/>frontend/api]
-  B -->|static pages, posts| S[Vercel static hosting]
-  V -->|x-api-key, 2.5 s timeout| R[Rust API<br/>backend]
-  R --> M[(MySQL)]
+  B[Browser] --> V[Vercel]
+  V -->|pages and posts| F[Static site<br/>frontend]
+  V -->|/api| N[NestJS function<br/>backend]
+  N --> M[(Postgres)]
 ```
 
-The site works without the backend. Posts, pages and search are static. If the API is slow or down, reactions show "—" with a Retry link and comments show a retry state. The page then stops calling the API for 30 seconds so readers don't wait on timeouts.
+| Part | Stack | Runs on |
+| --- | --- | --- |
+| [`frontend/`](frontend) | Angular 21, Tailwind CSS, Chart.js, Mermaid | Vercel |
+| [`backend/`](backend) | NestJS 12, TypeScript, Postgres | Vercel function |
 
-## Develop
+Both deploy together as one Vercel project. [`vercel.json`](vercel.json) sends `/api/*` to [`api/index.mjs`](api/index.mjs), the small file through which Vercel runs the backend.
+
+**The site works without the backend.** Pages, posts and search are static. If the API is down, counts show "—" with a Retry link, and the page stops calling the API for 30 seconds so readers never wait on timeouts.
+
+## Run it locally
+
+You need Node.js 24.
 
 ```sh
-# API (needs backend/.env, see backend/.env.example)
-cd backend && cargo run
-
-# Site (from another terminal)
-cd frontend && npm ci && npm run start:api   # or `npm start` without the API gateway
+git clone https://github.com/tanmaysinghx/portfolio.git
+cd portfolio/frontend
+npm ci
+npm start        # http://localhost:4200, draft posts included
 ```
 
-Writing posts: [frontend/BLOGGING.md](frontend/BLOGGING.md). API reference: [backend/README.md](backend/README.md).
+That is enough to work on pages and posts. Likes and comments show their offline state until you connect a backend.
 
-## Deploy
+### With the backend
 
-**Frontend (Vercel).** Every push to `main` deploys. The root `vercel.json` builds `frontend/`, and root `api/*.ts` re-export `frontend/api/*`. Alternatively, set the project's Root Directory to `frontend`, and Vercel uses `frontend/vercel.json` instead. Environment variables:
+You also need a Postgres database. Copy `backend/.env.example` to `backend/.env`, fill it in, then:
 
-| Name | Value |
+```sh
+cd backend
+npm ci
+npm run dev      # http://127.0.0.1:8787, restarts when you save
+```
+
+`npm start` in `frontend/` already sends `/api` to that address. Set `BACKEND_URL` to use another one.
+
+## Change the content
+
+| To change | Edit |
 | --- | --- |
-| `BACKEND_URL` | HTTPS URL of the deployed backend, e.g. `https://selfie.tanmaysinghx.com` |
-| `BACKEND_API_KEY` | Same value as the backend's `SERVICE_API_KEY` |
-
-**Backend** runs at **https://selfie.tanmaysinghx.com**. It's deployed by the Jenkins job `applications/dev/selfie-backend`, whose pipeline lives in [ts-infra-devops-5005](https://github.com/tanmaysinghx/ts-infra-devops-5005/blob/main/application-pipelines/dev-builds/selfie-backend.groovy). See [backend/README.md → Deploy](backend/README.md#deploy).
+| Profile, work, projects, stack, navigation | JSON files in [`frontend/public/data/`](frontend/public/data) |
+| Blog posts | `frontend/public/posts/<slug>/index.md`; see the [writing guide](frontend/BLOGGING.md) |
+| Résumé | `frontend/public/resume/Tanmay-Singh-Resume.pdf` |
 
 ## Test
 
 ```sh
-cd backend  && cargo test           # add TEST_DATABASE_URL=… for end-to-end MySQL tests
-cd frontend && npm test && npm run test:api
+cd frontend
+npm test -- --watch=false    # unit tests
+npm run build                # production build and prerender
+
+cd ../backend
+npm test                     # set TEST_DATABASE_URL to include the Postgres tests
 ```
+
+[CI](.github/workflows/ci.yml) runs all of these, including the Postgres tests, on every pull request and every push to `main`.
+
+## Deploy
+
+Every push to `main` deploys the site and the API to Vercel.
+
+**First time only:**
+
+1. In the Vercel project, leave **Root Directory** empty, so Vercel can see both folders.
+2. Under **Storage**, add a Postgres database such as Neon and connect it to the project. Check that this adds a `DATABASE_URL` variable.
+3. Add these under **Settings → Environment Variables**, then redeploy:
+
+   | Variable | Required | Value |
+   | --- | --- | --- |
+   | `DATABASE_URL` | yes | `postgresql://user:password@host/database?sslmode=require`, usually added in step 2 |
+   | `DATABASE_CA` | for Aiven | Contents of the `ca.pem` file Aiven gives you |
+   | `SESSION_SECRET` | yes | Random, at least 32 characters |
+   | `VISITOR_HASH_SALT` | yes | Random, at least 16 characters |
+   | `ADMIN_TOKEN` | no | Random, at least 32 characters; enables comment moderation |
+   | `SITE_URL` | no | Defaults to `https://www.tanmaysinghx.com` |
+
+4. Open `/api/health`. `{"status":"ok"}` means everything is connected. The tables are created automatically.
+
+## Documentation
+
+- [Writing a blog post](frontend/BLOGGING.md)
+- [Frontend guide](frontend/README.md)
+- [Backend and API reference](backend/README.md)

@@ -18,7 +18,7 @@ title: Moving AIG's quote flow off JSF
 description: One or two sentences for the blog list, search and link previews.
 date: 2026-11-02
 updated: 2026-11-10        # optional
-tags: [angular, migration]
+tags: [angular, migration] # lowercase-with-dashes; each tag is a page at /blog/topic/<tag>
 cover: cover.webp          # optional; relative to the post folder or an absolute /path
 ogImage: cover.png         # optional; link-preview image (PNG/JPG; SVG covers fall back to a same-named .png)
 coverAlt: Old JSF screen next to the new Angular one
@@ -51,21 +51,19 @@ git commit -m "post: my new post"
 git push                       # Vercel builds and publishes
 ```
 
+## Topics
+
+Every tag gets its own page, such as `/blog/topic/system-design`. Names and descriptions live in
+`src/app/features/blog/topics.ts`. A new tag works without an entry there, but a good description helps
+the page rank. Once a topic has two posts, it's linked from `/blog` and added to the sitemap. Until then
+its page is marked `noindex`, because a list of one post looks like thin content to search engines.
+
+Reuse an existing tag before inventing a new one.
+
 ## Views, likes, shares and comments
 
-All four are served by the Rust API in [`../backend`](../backend/README.md) (MySQL). The browser
-never talks to it directly: it calls the same-origin Vercel functions in `api/`, which add the
-server-only API key, a visitor cookie and a 2.5-second timeout.
-
-| Browser calls | Vercel function | Rust API |
-| --- | --- | --- |
-| `GET /api/stats?slug=` | `api/stats.ts` | `GET /api/v1/posts/{slug}/stats` |
-| `POST /api/stats { slug, action, channel? }` (view, like, share) | `api/stats.ts` | `POST /api/v1/posts/{slug}/views`, `/likes`, `/shares` |
-| `GET /api/comments?slug=` | `api/comments.ts` | `GET /api/v1/posts/{slug}/comments` (cursor-paged) |
-| `POST /api/comments { slug, name, body, website }` | `api/comments.ts` | `POST /api/v1/posts/{slug}/comments` |
-| `POST /api/track { type: "pageview" \| "engagement", path, seconds? }` | `api/track.ts` | `POST /api/v1/site/pageviews`, `/engagement` |
-| `GET /api/insights` (edge-cached for 60 s) | `api/insights.ts` | `GET /api/v1/insights` |
-| `GET /api/health` | `api/health.ts` | `/health/ready` + a keyed call (reports config problems) |
+All four are served by the NestJS API in [`../backend`](../backend/README.md), stored in Postgres. The
+browser calls the site's own `/api`, where Vercel runs it as a function. The endpoints are listed in the backend README.
 
 **Analytics** (`AnalyticsService`) sends one page view per route and *active* time. Time counts only
 while the tab is visible and the reader has done something in the last 30 seconds. It's sent every
@@ -74,13 +72,8 @@ or Global Privacy Control turn it off. On `/blog`, the stats strip (site views, 
 reading time) and the **Most read** section (top 3 by readers; the featured card is unchanged and
 isn't repeated) come from `/api/insights`. Both render only when that call succeeds.
 
-**Local development** (from `frontend/`):
-
-1. Start the API: `cd ../backend && cargo run` (reads `backend/.env`).
-2. Put `BACKEND_URL=http://127.0.0.1:8787` and `BACKEND_API_KEY=<SERVICE_API_KEY from backend/.env>` in `.env.local`.
-3. `npm run start:api` serves the Vercel functions on :4301 and proxies `/api` from `ng serve`.
-   Plain `npm start` works too; reactions then show their offline state.
-4. `npm run test:api` tests the Vercel functions with the backend mocked.
+**Local development:** run `npm run dev` in `../backend`, then `npm start` here. Without the backend,
+reactions show their offline state.
 
 **When the API is down** the article is unaffected. Counts show "—" (never a fake 0), a small
 Retry link appears, comments show a retry state, the reader's comment draft stays on their device,
@@ -89,7 +82,7 @@ and share buttons still work. After one failed call the page stops calling the A
 so a 404, a 503, a timeout or an HTML page all count as "unavailable".
 
 **Comments** are plain text. Name ≤ 60 characters, comment 2–1000. `website` is a honeypot: if a
-bot fills it, the function pretends to accept the comment and drops it. By default comments
+bot fills it, the API pretends to accept the comment and drops it. By default comments
 containing links are held as `pending` (see `COMMENT_MODERATION` in the backend); approve them
 with the admin API described in the backend README.
 
