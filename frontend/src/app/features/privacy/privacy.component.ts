@@ -7,7 +7,7 @@ import { Component } from '@angular/core';
     <main class="container py-16 md:py-24">
       <article class="max-w-[680px]">
         <h1 class="m-0 mb-4 text-[clamp(34px,4vw,48px)] font-medium tracking-[-0.035em] leading-[1.1]">Privacy</h1>
-        <p>This is my personal site. I look at how it’s used to see which articles are worth writing more of. I don’t show ads, sell data or use third-party trackers.</p>
+        <p>This is my personal site. I look at how it’s used to see which articles are worth writing more of. I don’t show ads or sell data.</p>
 
         <h2>What is recorded when you visit</h2>
         <ul>
@@ -15,6 +15,7 @@ import { Component } from '@angular/core';
           <li>Your IP address, the approximate location it points to, and your internet provider.</li>
           <li>A random ID in a cookie, which lasts up to a year, so that repeat visits count as one person.</li>
         </ul>
+        <p>I also use Vercel Web Analytics, from the company that hosts this site. It counts page views, referring sites, countries, browsers and devices, without cookies.</p>
         <p>Your browser also remembers a few things for you, such as where you stopped reading.</p>
 
         <h2>What you choose to send</h2>
@@ -24,7 +25,7 @@ import { Component } from '@angular/core';
         <p>The site runs on Vercel and its database is hosted by Aiven. Only I can see visitor records. I keep them until I clear out old data, and there is no fixed schedule for that.</p>
 
         <h2>Your choices</h2>
-        <p>Turn on Do Not Track or Global Privacy Control in your browser, and your visits, reading time, IP address and résumé downloads are not recorded. To see or delete what I have about you, <a href="mailto:tanmaysinghx@gmail.com" class="text-accent">email me</a>.</p>
+        <p>Turn on Do Not Track or Global Privacy Control in your browser, and your visits, reading time, IP address and résumé downloads are not recorded, and Vercel Web Analytics is not loaded. To see or delete what I have about you, <a href="mailto:tanmaysinghx@gmail.com" class="text-accent">email me</a>.</p>
       </article>
     </main>`,
   styles: [`

@@ -1,5 +1,6 @@
-import { DestroyRef, Injectable, inject } from '@angular/core';
+import { DestroyRef, Injectable, inject, isDevMode } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
+import { inject as startVercelAnalytics } from '@vercel/analytics';
 import { filter } from 'rxjs';
 
 /** Seconds without input after which reading time stops counting. */
@@ -12,7 +13,7 @@ const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'scroll', 'whe
 
 /**
  * First-party analytics: one page view per route, plus *active* time (tab visible and
- * the reader did something in the last 30 s). The server also stores the visitor's IP address, approximate location and provider for /admin. No third parties;
+ * the reader did something in the last 30 s). The server also stores the visitor's IP address, approximate location and provider for /admin. Vercel Web Analytics runs alongside it;
  * Do Not Track and Global Privacy Control turn it off. Every failure is silent: analytics
  * must never affect the page.
  */
@@ -36,6 +37,10 @@ export class AnalyticsService {
   start(): void {
     if (this.started || typeof window === 'undefined' || !this.allowed()) return;
     this.started = true;
+    // Follows route changes by itself. Its script exists only on Vercel, so not in local development.
+    if (!isDevMode()) {
+      startVercelAnalytics({ mode: 'production', beforeSend: event => (isAdmin(new URL(event.url).pathname) ? null : event) });
+    }
     this.identified = new Promise(resolve => { this.markIdentified = resolve; setTimeout(resolve, 2000); });
 
     this.router.events
@@ -68,7 +73,7 @@ export class AnalyticsService {
     const path = url.split(/[?#]/)[0] || '/';
     if (path === this.path) return; // fragment or query change on the same page
     this.flush(false);
-    if (path === '/admin' || path.startsWith('/admin/')) { this.path = ''; return; }
+    if (isAdmin(path)) { this.path = ''; return; }
     this.path = path;
     this.lastActivity = Date.now(); // arriving on a page counts as activity
     this.send({ type: 'pageview', path }, false);
@@ -102,4 +107,9 @@ export class AnalyticsService {
       this.quietUntil = Date.now() + BACKOFF_MS;
     }
   }
+}
+
+/** My own visits to the dashboard are not traffic. */
+function isAdmin(path: string): boolean {
+  return path === '/admin' || path.startsWith('/admin/');
 }
