@@ -51,7 +51,7 @@ export class AdminComponent implements OnInit, OnDestroy {
       const res = await fetch('/api/admin', { cache: 'no-store' });
       if (res.status === 401) { this.authenticated.set(false); this.data.set(null); return; }
       this.authenticated.set(true);
-      if (!res.ok) throw new Error('Stats are unavailable. Check the backend connection and server API key, then retry.');
+      if (!res.ok) throw new Error('Stats are unavailable. Check that the backend is running, then retry.');
       this.data.set(await res.json());
     } catch (e) { this.error.set(e instanceof Error ? e.message : 'Could not load statistics.'); }
     finally { this.busy.set(false); this.checking.set(false); }

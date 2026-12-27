@@ -1,13 +1,13 @@
 // Runs after `ng build`. The site renders in the browser, so on its own every URL serves the same
-// empty index.html. This writes static HTML for the home page, /blog and each post (real <title>, description,
+// empty index.html. This writes static HTML for the home page, /blog, each topic and each post (real <title>, description,
 // canonical, Open Graph, JSON-LD and the full article text) plus sitemap.xml, robots.txt and rss.xml,
 // so search engines and link previews see the content without running JavaScript.
 import { mkdir, readFile, writeFile, access } from 'node:fs/promises';
 import { join } from 'node:path';
-import { loadRenderer } from './load-renderer.mjs';
+import { loadRenderer, loadTopics } from './load-renderer.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
-const DIST = join(ROOT, 'dist', 'selfie-portfolio', 'browser');
+const DIST = join(ROOT, 'dist', 'portfolio', 'browser');
 const SITE = (process.env.SITE_URL ?? 'https://www.tanmaysinghx.com').replace(/\/$/, '');
 const AUTHOR = 'Tanmay Singh';
 const DEFAULT_IMAGE = '/images/tanmay/portrait-scarf.webp';
@@ -146,10 +146,63 @@ async function writeAppPages(template) {
   }
 }
 
+/** /blog/topic/{tag}: one page per topic, listing its posts. */
+async function writeTopics(template, posts, topics, promoted) {
+  await mkdir(join(DIST, 'blog', 'topic'), { recursive: true });
+  for (const topic of topics) {
+    const url = `${SITE}/blog/topic/${topic.tag}`;
+    const tagged = posts.filter(p => p.tags.includes(topic.tag));
+    const structured = jsonLd({
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'CollectionPage',
+          name: topic.name,
+          description: topic.description,
+          url,
+          mainEntity: {
+            '@type': 'ItemList',
+            itemListElement: tagged.map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: p.title, url: `${SITE}/blog/${p.slug}` }))
+          }
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Blog', item: `${SITE}/blog` },
+            { '@type': 'ListItem', position: 2, name: topic.name, item: url }
+          ]
+        }
+      ]
+    });
+    const head = withHead(template, {
+      title: `${topic.name} · ${AUTHOR}`,
+      description: topic.description,
+      url,
+      image: await socialImage(tagged[0]),
+      type: 'website',
+      extra: (promoted.includes(topic) ? '' : '\n  <meta name="robots" content="noindex, follow">') + structured
+    });
+    const body = `
+<main class="container">
+  <p><a href="/blog">Blog</a></p>
+  <h1>${escapeHtml(topic.name)}</h1>
+  <p>${escapeHtml(topic.description)}</p>
+  <ul>${tagged
+    .map(p => `\n    <li><a href="/blog/${p.slug}">${escapeHtml(p.title)}</a>: ${escapeHtml(p.description)} <time datetime="${p.date}">${p.date}</time></li>`)
+    .join('')}
+  </ul>
+  <h2>Other topics</h2>
+  <ul>${promoted.filter(t => t !== topic).map(t => `<li><a href="/blog/topic/${t.tag}">${escapeHtml(t.name)}</a></li>`).join('')}</ul>
+</main>`;
+    await writeFile(join(DIST, 'blog', 'topic', `${topic.tag}.html`), withBody(head, body));
+  }
+}
+
 async function main() {
   const template = await readFile(join(DIST, 'index.html'), 'utf8');
   const posts = JSON.parse(await readFile(join(DIST, 'posts', 'index.json'), 'utf8'));
   const renderMarkdown = await loadRenderer();
+  const { listTopics, topicName, MIN_POSTS_TO_PROMOTE } = await loadTopics();
   await mkdir(join(DIST, 'blog'), { recursive: true });
 
   for (const post of posts) {
@@ -191,12 +244,18 @@ async function main() {
     <h1>${escapeHtml(post.title)}</h1>
     <p>${escapeHtml(post.description)}</p>
     <p><time datetime="${post.date}">${post.date}</time> · ${post.readingMinutes} min read · ${escapeHtml(AUTHOR)}</p>
+    <p>Topics: ${post.tags.map(t => `<a href="/blog/topic/${t}">${escapeHtml(topicName(t))}</a>`).join(', ')}</p>
     <div class="blog-prose">${html.replace(/<div class="blog-loading">[^<]*<\/div>/g, '')}</div>
   </article>
 </main>`;
 
     await writeFile(join(DIST, 'blog', `${post.slug}.html`), withBody(head, article));
   }
+
+  const topics = listTopics(posts);
+  // A page listing a single post adds nothing to search results, so only fuller topics are indexed.
+  const promoted = topics.filter(t => t.count >= MIN_POSTS_TO_PROMOTE);
+  await writeTopics(template, posts, topics, promoted);
 
   // /blog listing: links to every post so crawlers can discover them.
   const listHead = withHead(template, {
@@ -221,6 +280,8 @@ async function main() {
     .map(p => `\n    <li><a href="/blog/${p.slug}">${escapeHtml(p.title)}</a>: ${escapeHtml(p.description)} <time datetime="${p.date}">${p.date}</time></li>`)
     .join('')}
   </ul>
+  <h2>Browse by topic</h2>
+  <ul>${promoted.map(t => `<li><a href="/blog/topic/${t.tag}">${escapeHtml(t.name)}</a> (${t.count})</li>`).join('')}</ul>
 </main>`;
   await writeFile(join(DIST, 'blog.html'), withBody(listHead, list));
 
@@ -231,6 +292,10 @@ async function main() {
   const urls = [
     { loc: `${SITE}/`, lastmod: latest },
     { loc: `${SITE}/blog`, lastmod: latest },
+    ...promoted.map(t => ({
+      loc: `${SITE}/blog/topic/${t.tag}`,
+      lastmod: posts.filter(p => p.tags.includes(t.tag)).map(p => p.updated ?? p.date).sort().at(-1)
+    })),
     ...posts.map(p => ({ loc: `${SITE}/blog/${p.slug}`, lastmod: p.updated ?? p.date }))
   ];
   await writeFile(
@@ -269,7 +334,7 @@ ${posts
 `
   );
 
-  console.log(`[seo] prerendered ${posts.length} post(s), /blog, sitemap.xml, robots.txt, rss.xml for ${SITE}`);
+  console.log(`[seo] prerendered ${posts.length} post(s), ${topics.length} topic(s), /blog, sitemap.xml, robots.txt, rss.xml for ${SITE}`);
 }
 
 main().catch(err => {

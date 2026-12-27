@@ -1,21 +1,32 @@
-import { Component, ElementRef, HostListener, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BlogService } from '../../core/services/blog.service';
 import { ReadingProgressService } from '../../core/services/reading-progress.service';
 import { BlogPostMeta } from '../../core/models/portfolio.model';
+import { DinoNotFoundComponent } from '../not-found/dino-not-found.component';
+import { MIN_POSTS_TO_PROMOTE, listTopics } from './topics';
 
 const PAGE_SIZE = 8;
 
 @Component({
   selector: 'app-blog-list',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, DinoNotFoundComponent],
   template: `
-    <main class="w-full">
+    <app-dino-not-found *ngIf="notFound()" />
+    <main *ngIf="!notFound()" class="w-full">
       <section class="blog-list-heading pt-10 pb-8" aria-labelledby="blog-title">
-        <div class="container">
+        <div *ngIf="activeTag()" class="container">
+          <p class="font-mono text-[11px] tracking-[0.08em] uppercase text-accent m-0 mb-4">
+            <a routerLink="/blog" class="text-accent">Blog</a> / Topic
+          </p>
+          <h1 id="blog-title" class="m-0 text-[clamp(38px,4.5vw,56px)] font-medium tracking-[-0.045em] leading-[1.08]">{{ topic()?.name }}</h1>
+          <p class="text-muted text-[16px] mt-4 mb-0 max-w-[620px] leading-relaxed">{{ topic()?.description }}</p>
+        </div>
+        <div *ngIf="!activeTag()" class="container">
           <p class="font-mono text-[11px] tracking-[0.08em] uppercase text-accent m-0 mb-4">
             Blog · {{ blog.posts().length }} {{ blog.posts().length === 1 ? 'post' : 'posts' }}
           </p>
@@ -89,7 +100,7 @@ const PAGE_SIZE = 8;
             <div *ngIf="blog.posts().length" #listTop class="list-top min-w-0">
               <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 mb-5">
                 <h2 class="m-0 text-[24px] font-medium tracking-[-0.02em]">
-                  {{ filtering() ? 'Results' : 'More articles' }}
+                  {{ query().trim() ? 'Results' : activeTag() ? 'Articles' : 'More articles' }}
                 </h2>
                 <div class="list-controls flex flex-col sm:flex-row gap-3">
                   <div class="search" role="search">
@@ -107,12 +118,11 @@ const PAGE_SIZE = 8;
                       (keydown.escape)="setQuery(''); searchInput.blur()" />
                     <kbd *ngIf="!query()" aria-hidden="true">/</kbd>
                   </div>
-                  <div *ngIf="blog.posts().length > 3 && tags().length" class="topic-filter">
+                  <div *ngIf="blog.posts().length > 3 && topics().length" class="topic-filter">
                     <label for="blog-topic" class="sr-only">Filter by topic</label>
                     <select #topicSelect id="blog-topic" (change)="setTag(topicSelect.value || null)">
                       <option value="" [selected]="!activeTag()">All topics</option>
-                      <option *ngIf="activeTag() && !tags().includes(activeTag()!)" [value]="activeTag()" [selected]="true">{{ activeTag() }}</option>
-                      <option *ngFor="let tag of tags()" [value]="tag" [selected]="activeTag() === tag">{{ tag }}</option>
+                      <option *ngFor="let topic of topics()" [value]="topic.tag" [selected]="activeTag() === topic.tag">{{ topic.name }} ({{ topic.count }})</option>
                     </select>
                   </div>
                 </div>
@@ -120,7 +130,7 @@ const PAGE_SIZE = 8;
 
               <p class="font-mono text-[11px] uppercase tracking-[0.06em] text-muted m-0 mb-4" aria-live="polite">
                 <ng-container *ngIf="filtering(); else pageInfo">
-                  {{ matches().length }} {{ matches().length === 1 ? 'post' : 'posts' }}<ng-container *ngIf="query().trim()"> for “{{ query().trim() }}”</ng-container><ng-container *ngIf="activeTag()"> in {{ activeTag() }}</ng-container>
+                  {{ matches().length }} {{ matches().length === 1 ? 'post' : 'posts' }}<ng-container *ngIf="query().trim()"> for “{{ query().trim() }}”</ng-container><ng-container *ngIf="topic() as t"> in {{ t.name }}</ng-container>
                 </ng-container>
                 <ng-template #pageInfo>
                   <ng-container *ngIf="pageCount() > 1">Page {{ page() }} of {{ pageCount() }}</ng-container>
@@ -201,6 +211,18 @@ const PAGE_SIZE = 8;
                 </button>
               </nav>
             </div>
+            <nav *ngIf="promotedTopics().length" class="min-w-0 pt-8 border-t border-hair" aria-labelledby="topics-title">
+              <h2 id="topics-title" class="m-0 mb-5 text-[24px] font-medium tracking-[-0.02em]">{{ activeTag() ? 'Other topics' : 'Browse by topic' }}</h2>
+              <ul class="topic-links flex flex-wrap gap-2.5 m-0 p-0 list-none">
+                <li *ngFor="let topic of promotedTopics()">
+                  <a
+                    [routerLink]="['/blog/topic', topic.tag]"
+                    class="inline-flex items-center gap-2 min-h-[40px] px-3.5 border border-hair rounded text-[14px] text-fg no-underline hover:text-accent-ink transition-colors">
+                    {{ topic.name }} <span class="font-mono text-[11px] text-muted">{{ topic.count }}<span class="sr-only"> posts</span></span>
+                  </a>
+                </li>
+              </ul>
+            </nav>
             <!-- Keep rankings below the list so articles retain their full reading width. -->
             <aside *ngIf="mostRead().length" class="most-read min-w-0 pt-8 border-t border-hair" aria-labelledby="most-read-title">
               <p class="font-mono text-[11px] uppercase tracking-[0.08em] text-accent m-0 mb-2">From the archive</p>
@@ -240,6 +262,7 @@ const PAGE_SIZE = 8;
       color: var(--fg);
       cursor: pointer;
     }
+
 
     .list-top { scroll-margin-top: 96px; }
 
@@ -352,6 +375,8 @@ export class BlogListComponent {
   private reading = inject(ReadingProgressService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private title = inject(Title);
+  private meta = inject(Meta);
   private listTop = viewChild<ElementRef<HTMLElement>>('listTop');
   private searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
@@ -360,16 +385,42 @@ export class BlogListComponent {
   private readonly requestedPage = signal(1);
 
   constructor() {
-    // Tag, search and page live in the URL (?tag=java&q=cookies&page=2) so any view can be linked to.
+    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(params => this.activeTag.set(params.get('tag')));
+    // Search and page live in the URL (?q=cookies&page=2) so any view can be linked to.
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
-      this.activeTag.set(params.get('tag'));
+      const oldTag = params.get('tag');
+      if (oldTag) {
+        // Topics used to be /blog?tag=java. Keep those links working.
+        void this.router.navigate(['/blog/topic', oldTag], { queryParams: { tag: null }, queryParamsHandling: 'merge', replaceUrl: true });
+        return;
+      }
       this.query.set(params.get('q') ?? '');
       if (this.query().trim()) void this.blog.loadSearch();
       this.requestedPage.set(Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1));
     });
     // Optional: stats and "Most read" appear only if the API answers. The list never waits for it.
     void this.blog.loadInsights();
+
+    effect(() => {
+      if (!this.activeTag()) {
+        this.meta.updateTag({ name: 'description', content: 'Writing by Tanmay Singh on Java, Spring, Angular, system design and self-hosting.' });
+        return;
+      }
+      const topic = this.topic();
+      if (topic) {
+        this.title.setTitle(`${topic.name} · Tanmay Singh`);
+        this.meta.updateTag({ name: 'description', content: topic.description });
+      } else if (this.notFound()) {
+        this.title.setTitle('Page not found · Tanmay Singh');
+      }
+    });
   }
+
+  readonly topics = computed(() => listTopics(this.blog.posts()));
+  readonly topic = computed(() => this.topics().find(t => t.tag === this.activeTag()));
+  readonly promotedTopics = computed(() => this.topics().filter(t => t.count >= MIN_POSTS_TO_PROMOTE && t.tag !== this.activeTag()));
+  /** A topic no post uses. Waits for the post index, and stays quiet if that failed to load. */
+  readonly notFound = computed(() => !!this.activeTag() && this.blog.posts().length > 0 && !this.topic());
 
   /** Site-wide totals for the strip under the heading; empty when stats are unavailable. */
   readonly siteStats = computed(() => {
@@ -417,7 +468,7 @@ export class BlogListComponent {
   }
 
   setTag(tag: string | null): void {
-    this.updateUrl({ tag, page: null });
+    void this.router.navigate(tag ? ['/blog/topic', tag] : ['/blog'], { queryParams: { page: null }, queryParamsHandling: 'merge' });
   }
 
   setQuery(value: string): void {
@@ -427,7 +478,7 @@ export class BlogListComponent {
 
   clearFilters(): void {
     this.query.set('');
-    this.updateUrl({ q: null, tag: null, page: null });
+    void this.router.navigate(['/blog']);
   }
 
   goTo(page: number): void {
@@ -439,7 +490,6 @@ export class BlogListComponent {
     this.router.navigate([], { queryParams, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
-  readonly tags = computed(() => [...new Set(this.blog.posts().flatMap(p => p.tags))].sort());
 
   /** The post most recently left part-way through, if any. */
   readonly continueReading = computed(() => {
