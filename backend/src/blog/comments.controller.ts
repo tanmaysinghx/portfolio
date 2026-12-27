@@ -18,7 +18,7 @@ export class CommentsController {
   @Post()
   async create(@Body() input: Record<string, unknown>, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
     const slug = requireSlug(input['slug']);
-    if (typeof input['name'] !== 'string' || typeof input['body'] !== 'string') throw new ApiError(400, 'expected { slug, name, body }');
+    if (typeof input['name'] !== 'string' || typeof input['body'] !== 'string') throw new ApiError(400, 'name and body are required.');
     const name = requireCommentName(input['name']);
     const body = requireCommentBody(input['body']);
 

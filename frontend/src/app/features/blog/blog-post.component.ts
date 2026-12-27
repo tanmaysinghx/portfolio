@@ -103,7 +103,7 @@ const HEADER_OFFSET = 88;
                 [attr.aria-pressed]="liked()">
                 <span class="text-lg leading-none" aria-hidden="true">{{ liked() ? '♥' : '♡' }}</span>
                 <span>{{ liking() ? 'Saving…' : liked() ? 'Thanks!' : 'Enjoyed this?' }}</span>
-                <span *ngIf="stats()?.configured" class="font-mono text-[11px] text-muted">{{ stats()?.likes | number }}</span>
+                <span *ngIf="stats() as s" class="font-mono text-[11px] text-muted">{{ s.likes | number }}</span>
               </button>
 
               <div class="post-share flex flex-wrap items-center gap-4 text-[13px]">

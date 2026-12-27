@@ -1,8 +1,8 @@
 import { ApiError } from './api-error.js';
 
-export const NAME_MAX = 60;
-export const BODY_MIN = 2;
-export const BODY_MAX = 1000;
+const NAME_MAX = 60;
+const BODY_MIN = 2;
+const BODY_MAX = 1000;
 export const SHARE_CHANNELS = ['copy', 'linkedin', 'x', 'native'] as const;
 export type ShareChannel = (typeof SHARE_CHANNELS)[number];
 
@@ -12,19 +12,19 @@ export function isSlug(value: unknown): value is string {
 }
 
 export function requireSlug(value: unknown): string {
-  if (!isSlug(value)) throw new ApiError(400, 'invalid slug');
+  if (!isSlug(value)) throw new ApiError(400, 'Invalid post slug.');
   return value;
 }
 
 /** Drops query and fragment, lowercases, trims a trailing slash, and accepts only short, plain paths. */
 export function requireSitePath(value: unknown): string {
-  if (typeof value !== 'string') throw new ApiError(400, 'invalid path');
+  if (typeof value !== 'string') throw new ApiError(400, 'Invalid path.');
   let path = value.split(/[?#]/)[0].toLowerCase();
   if (path.length > 1) path = path.replace(/\/+$/, '');
   const segments = path.split('/');
   const ok = /^\/[a-z0-9/_.-]{0,199}$/.test(path) && !path.includes('//') && segments.length <= 5 &&
     !segments.some(s => s === '.' || s === '..');
-  if (!ok) throw new ApiError(400, 'invalid path');
+  if (!ok) throw new ApiError(400, 'Invalid path.');
   return path;
 }
 
@@ -35,7 +35,7 @@ export function blogSlug(path: string): string {
 }
 
 /** Trims, removes control characters, and collapses long runs of blank lines. */
-export function cleanText(input: string, keepNewlines: boolean): string {
+function cleanText(input: string, keepNewlines: boolean): string {
   const text = input.replace(/\r\n?/g, '\n').replace(/\p{Cc}/gu, c => (keepNewlines && c === '\n' ? c : ''));
   return text.trim().replace(/\n{3,}/g, '\n\n');
 }

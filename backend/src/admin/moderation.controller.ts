@@ -15,7 +15,7 @@ export class ModerationController {
   @Get()
   list(@Query() query: Record<string, unknown>) {
     const limit = query['limit'] === undefined ? 50 : Number(query['limit']);
-    if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new ApiError(400, 'limit must be between 1 and 100');
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new ApiError(400, 'limit must be from 1 to 100.');
     return this.comments.listForReview(
       requireStatus(query['status'] ?? 'pending'),
       query['slug'] ? requireSlug(query['slug']) : '',
@@ -28,24 +28,24 @@ export class ModerationController {
   async update(@Param('id') rawId: string, @Body() body: Record<string, unknown>) {
     const id = requireId(rawId);
     const status = requireStatus(body['status']);
-    if (!(await this.comments.setStatus(id, status))) throw new ApiError(404, 'Comment not found');
+    if (!(await this.comments.setStatus(id, status))) throw new ApiError(404, 'Comment not found.');
     return { id, status };
   }
 
   @Delete(':id')
   async remove(@Param('id') rawId: string) {
     const id = requireId(rawId);
-    if (!(await this.comments.remove(id))) throw new ApiError(404, 'Comment not found');
+    if (!(await this.comments.remove(id))) throw new ApiError(404, 'Comment not found.');
     return { id, deleted: true };
   }
 }
 
 function requireId(value: unknown): string {
-  if (typeof value !== 'string' || !UUID.test(value)) throw new ApiError(400, 'invalid comment id');
+  if (typeof value !== 'string' || !UUID.test(value)) throw new ApiError(400, 'Invalid comment id.');
   return value.toLowerCase();
 }
 
 function requireStatus(value: unknown): CommentStatus {
-  if (value !== 'pending' && value !== 'published' && value !== 'rejected') throw new ApiError(400, 'status must be pending, published or rejected');
+  if (value !== 'pending' && value !== 'published' && value !== 'rejected') throw new ApiError(400, 'status must be pending, published or rejected.');
   return value;
 }

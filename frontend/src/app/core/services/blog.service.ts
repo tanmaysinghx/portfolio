@@ -2,14 +2,14 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, firstValueFrom, timeout } from 'rxjs';
 import { SearchDocument, SearchHit, searchDocument, searchWords } from './blog-search';
-import { BlogComment, BlogCommentPage, BlogPostMeta, BlogStats, Insights, PostedComment, ShareChannel } from '../models/portfolio.model';
+import { ApiResponse, BlogComment, BlogCommentPage, BlogPostMeta, BlogStats, Insights, PostedComment, ShareChannel } from '../models/portfolio.model';
 
-const LIKED_KEY = 'blog:keystone-liked';
+const LIKED_KEY = 'blog:liked';
 /** After the API looks down, skip calls for this long so pages don't wait on timeouts. */
 const BACKOFF_MS = 30_000;
 
 /** Thrown instead of calling the API while it is known to be down. */
-export class ApiUnavailableError extends Error {
+class ApiUnavailableError extends Error {
   constructor() { super('API temporarily unavailable'); }
 }
 
@@ -91,33 +91,33 @@ export class BlogService {
   }
 
   getStats(slug: string): Promise<BlogStats> {
-    return this.call(this.http.get<BlogStats>(`/api/stats?slug=${encodeURIComponent(slug)}`), 5000).then(this.requireStats);
+    return this.call(this.http.get<ApiResponse<BlogStats>>(`/api/stats?slug=${encodeURIComponent(slug)}`), 5000).then(this.requireStats);
   }
 
   recordView(slug: string): Promise<BlogStats> {
-    return this.call(this.http.post<BlogStats>('/api/stats', { slug, action: 'view' }), 5000).then(this.requireStats);
+    return this.call(this.http.post<ApiResponse<BlogStats>>('/api/stats', { slug, action: 'view' }), 5000).then(this.requireStats);
   }
 
   async like(slug: string): Promise<BlogStats> {
-    const stats = this.requireStats(await this.call(this.http.post<BlogStats>('/api/stats', { slug, action: 'like' }), 5000, true));
+    const stats = this.requireStats(await this.call(this.http.post<ApiResponse<BlogStats>>('/api/stats', { slug, action: 'like' }), 5000, true));
     this.rememberLiked(slug);
     return stats;
   }
 
   /** Counts a share. The share itself already happened, so callers treat failure as "count unknown". */
   async recordShare(slug: string, channel: ShareChannel): Promise<BlogStats> {
-    return this.requireStats(await this.call(this.http.post<BlogStats>('/api/stats', { slug, action: 'share', channel }), 5000, true));
+    return this.requireStats(await this.call(this.http.post<ApiResponse<BlogStats>>('/api/stats', { slug, action: 'share', channel }), 5000, true));
   }
 
   async getComments(slug: string): Promise<BlogComment[]> {
-    const page = await this.call(this.http.get<BlogCommentPage>(`/api/comments?slug=${encodeURIComponent(slug)}`), 5000);
+    const page = await this.call(this.http.get<ApiResponse<BlogCommentPage>>(`/api/comments?slug=${encodeURIComponent(slug)}`), 5000);
     if (!page || !Array.isArray(page.comments) || !page.comments.every(isComment)) throw new Error('Comments unavailable');
     return page.comments;
   }
 
   async postComment(slug: string, name: string, body: string, website: string): Promise<PostedComment> {
     // "website" is a honeypot: people never see the field, bots fill it in.
-    const result = await this.call(this.http.post<PostedComment>('/api/comments', { slug, name, body, website }), 8000, true);
+    const result = await this.call(this.http.post<ApiResponse<PostedComment>>('/api/comments', { slug, name, body, website }), 8000, true);
     if (!result || !isComment(result.comment) || (result.status !== 'published' && result.status !== 'pending')) throw new Error('Comments unavailable');
     return result;
   }
@@ -130,7 +130,7 @@ export class BlogService {
     if (Date.now() - this.insightsAt < 60_000) return;
     this.insightsAt = Date.now();
     try {
-      const data = await this.call(this.http.get<Insights>('/api/insights'), 5000);
+      const data = await this.call(this.http.get<ApiResponse<Insights>>('/api/insights'), 5000);
       if (isInsights(data)) this.insights.set(data);
     } catch {
       this.insightsAt = 0; // allow a retry on the next visit to the page
@@ -143,17 +143,18 @@ export class BlogService {
   }
 
   /**
-   * Runs an API call with a timeout. Outages (network errors, timeouts, 5xx, a SPA page
+   * Runs an API call with a timeout and unwraps its `data`. Outages (network errors, timeouts, 5xx, a SPA page
    * instead of JSON) open a short backoff window during which calls fail immediately,
    * so pages keep working without waiting on a backend that is down. Clicks (`userAction`)
    * always try the API: a person pressing a button should never be refused without a request.
    */
-  private async call<T>(request: Observable<T>, ms: number, userAction = false): Promise<T> {
+  private async call<T>(request: Observable<ApiResponse<T>>, ms: number, userAction = false): Promise<T> {
     if (!userAction && Date.now() < this.apiDownUntil) throw new ApiUnavailableError();
     try {
-      const value = await firstValueFrom(request.pipe(timeout(ms)));
+      const response = await firstValueFrom(request.pipe(timeout(ms)));
+      if (response?.data === undefined) throw new Error('Unexpected API response');
       this.apiDownUntil = 0;
-      return value;
+      return response.data;
     } catch (err) {
       if (isOutage(err)) this.apiDownUntil = Date.now() + BACKOFF_MS;
       throw err;
@@ -163,11 +164,11 @@ export class BlogService {
   // Not-yet-deployed endpoints can answer with a 404, a 503 or (in dev) the SPA's index.html,
   // so every response is validated before the page trusts it.
   private requireStats(value: BlogStats): BlogStats {
-    if (!value || value.configured !== true || !isCount(value.likes) || !isCount(value.views)) throw new Error('Reactions unavailable');
+    if (!value || !isCount(value.likes) || !isCount(value.views)) throw new Error('Reactions unavailable');
     return {
       views: value.views,
       likes: value.likes,
-      configured: true,
+
       ...(isCount(value.shares) ? { shares: value.shares } : {}),
       ...(isCount(value.comments) ? { comments: value.comments } : {})
     };
@@ -203,7 +204,7 @@ function isOutage(err: unknown): boolean {
 function isInsights(value: unknown): value is Insights {
   const v = value as Insights;
   const site = ['pageViews', 'visitors', 'likes', 'readingSeconds'] as const;
-  return !!v && v.configured === true && !!v.site && site.every(k => isCount(v.site[k])) &&
+  return !!v && !!v.site && site.every(k => isCount(v.site[k])) &&
     Array.isArray(v.posts) && v.posts.every(p => !!p && typeof p.slug === 'string' && isCount(p.views) && isCount(p.readers));
 }
 

@@ -1,5 +1,5 @@
 import { Component, computed, signal } from '@angular/core';
-import { MAX_MACHINES, REQUESTS, chanceOfPause, isSlow, percentileMs, rollDice } from './fan-out.model';
+import { MAX_MACHINES, chanceOfPause, isSlow, percentileMs, rollDice } from './fan-out.model';
 
 @Component({
   selector: 'app-fan-out-sim',

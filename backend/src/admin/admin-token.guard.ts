@@ -10,7 +10,7 @@ export class AdminTokenGuard implements CanActivate {
   constructor(@Inject(CONFIG) private readonly config: Config) {}
 
   canActivate(context: ExecutionContext): boolean {
-    if (!this.config.adminToken) throw new ApiError(404, 'not found');
+    if (!this.config.adminToken) throw new ApiError(404, 'Not found.');
     const header = context.switchToHttp().getRequest<Request>().headers.authorization ?? '';
     const token = header.startsWith('Bearer ') ? header.slice(7) : '';
     // Hashing first gives equal lengths, which timingSafeEqual needs.

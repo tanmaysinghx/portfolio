@@ -19,7 +19,7 @@ public/posts/        Blog posts, one folder each
 scripts/             Blog index, prerendering
 src/app/core/        Header, footer, search, shared services
 src/app/features/    home, blog, admin, sudoku, not-found
-_template-archive/   Unused sections from the original template
+
 ```
 
 ## How `/api` reaches the backend
@@ -33,4 +33,4 @@ Locally, `proxy.api.cjs` forwards it to `http://127.0.0.1:8787`, or to `BACKEND_
 `/admin` shows site totals, post views, engaged readers and a sortable post table. Nothing on the site links to it, and admin visits aren't counted.
 
 - **Sign-in** is checked by the backend against a password hash. It sets an HttpOnly, SameSite cookie that lasts eight hours.
-- **If stats fail,** open `/api/health`. `{"status":"ok"}` means the backend and its database are up.
+- **If stats fail,** open `/api/health`. `{"data":{"status":"ok"}}` means the backend and its database are up.

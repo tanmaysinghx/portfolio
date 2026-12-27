@@ -1,15 +1,15 @@
 import { HttpException } from '@nestjs/common';
+import { errorBody } from './api-response.js';
 
-/** An error the site can show to a reader: `{ "error": "<message>" }`, plus optional extra fields. */
+/** An error whose message can be shown to a reader. */
 export class ApiError extends HttpException {
-  constructor(status: number, message: string, readonly retryAfterSeconds?: number, extra: Record<string, unknown> = {}) {
-    super({ error: message, ...extra }, status);
+  constructor(status: number, message: string, readonly retryAfterSeconds?: number) {
+    super(errorBody(status, message), status);
   }
 }
 
-/** The database is unreachable, or migrations have not run yet. */
 export class StorageUnavailableError extends ApiError {
   constructor() {
-    super(503, 'Temporarily unavailable. Please try again shortly.', 5, { configured: false });
+    super(503, 'Temporarily unavailable. Please try again shortly.', 5);
   }
 }

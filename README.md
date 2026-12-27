@@ -95,7 +95,7 @@ Every push to `main` deploys the site and the API to Vercel.
    | `ADMIN_TOKEN` | no | Random, at least 32 characters; enables comment moderation |
    | `SITE_URL` | no | Defaults to `https://www.tanmaysinghx.com` |
 
-4. Open `/api/health`. `{"status":"ok"}` means everything is connected. The tables are created automatically.
+4. Open `/api/health`. `{"data":{"status":"ok"}}` means everything is connected. The tables are created automatically.
 
 ## Documentation
 

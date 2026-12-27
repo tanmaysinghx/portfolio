@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import type { Express, Request, Response } from 'express';
 import { createApp } from './app.js';
+import { errorBody } from './common/api-response.js';
 import { loadConfig } from './config.js';
 
 // One app per function instance, reused between requests.
@@ -23,6 +24,6 @@ export default async function handler(request: Request, response: Response): Pro
     console.error('The API could not start:', error);
     response.statusCode = 503;
     response.setHeader('content-type', 'application/json');
-    response.end(JSON.stringify({ error: 'The API is not configured.', configured: false }));
+    response.end(JSON.stringify(errorBody(503, 'The API is not configured.')));
   }
 }

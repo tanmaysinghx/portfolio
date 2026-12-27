@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service.js';
 
 /** A visitor counts as a reader of a post after this much active time on it. */
-export const READER_THRESHOLD_S = 30;
+const READER_THRESHOLD_S = 30;
 const CACHE_MS = 30_000;
 
 export interface PostInsight {
@@ -11,7 +11,6 @@ export interface PostInsight {
 }
 
 export interface Insights {
-  configured: true;
   site: {
     pageViews: number; visitors: number; postViews: number; likes: number; shares: number; comments: number;
     timeOnSiteSeconds: number; readingSeconds: number; avgVisitSeconds: number;
@@ -93,7 +92,7 @@ export class InsightsService {
     const sum = (key: 'views' | 'likes' | 'shares' | 'comments') => posts.reduce((total, p) => total + p[key], 0);
 
     return {
-      configured: true,
+
       site: {
         pageViews: views.pageViews,
         visitors: views.visitors,

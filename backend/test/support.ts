@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import type { Config } from '../src/config.js';
 import { createApp } from '../src/app.js';
 
@@ -16,7 +17,7 @@ export function testConfig(databaseUrl = 'postgres://u:p@127.0.0.1:1/none'): Con
   };
 }
 
-export interface Reply { status: number; headers: Headers; body: any }
+export interface Reply { status: number; headers: Headers; data: any; error?: { code: string; message: string } }
 
 /** Starts the real app on a free port. */
 export async function startApp(config: Config) {
@@ -30,7 +31,15 @@ export async function startApp(config: Config) {
       body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body)
     });
     const text = await response.text();
-    return { status: response.status, headers: response.headers, body: text ? JSON.parse(text) : null };
+    // Every reply, in every test, must be empty or have exactly one of the two standard shapes.
+    const json = text ? JSON.parse(text) : {};
+    assert.deepEqual(Object.keys(json), !text ? [] : response.ok ? ['data'] : ['error'], text);
+    if (json.error) {
+      assert.deepEqual(Object.keys(json.error), ['code', 'message'], text);
+      assert.match(json.error.code, /^[a-z_]+$/);
+      assert.match(json.error.message, /\.$/);
+    }
+    return { status: response.status, headers: response.headers, ...json };
   };
   return {
     app,

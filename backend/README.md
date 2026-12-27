@@ -34,7 +34,7 @@ src/blog/          Views, likes, shares, comments
 src/site/          Page views, reading time, insights
 src/admin/         Dashboard sign-in, comment moderation
 src/database/      Postgres pool and migrations
-src/common/        Validation, visitor cookie, errors, request checks
+src/common/        Response shapes, validation, visitor cookie, request checks
 ```
 
 Controllers handle HTTP. All SQL is in the `*.service.ts` files.
@@ -56,18 +56,39 @@ Generate a secret: `node -e "console.log(require('crypto').randomBytes(32).toStr
 
 ## API
 
-Errors look like `{ "error": "message for people" }`. A `503` also has `"configured": false`. `429` and `503` send `Retry-After`.
+Every response has one of two shapes:
 
-| Method and path | Body | Returns |
+```jsonc
+{ "data": { … } }                                                         // 2xx
+{ "error": { "code": "invalid_request", "message": "Invalid path." } }    // 4xx and 5xx
+```
+
+Check `code` in programs; it doesn't change. `message` is for people. A `204` has no body.
+
+| Code | Status | When |
 | --- | --- | --- |
-| `GET /api/stats?slug=` | | `{ views, likes, shares, comments, configured: true }` |
+| `invalid_request` | 400 | Malformed JSON or a field that breaks a rule |
+| `unauthorized` | 401 | Not signed in, or a wrong password or token |
+| `forbidden` | 403 | The request came from another site |
+| `not_found` | 404 | Unknown path or comment |
+| `payload_too_large` | 413 | Body over 16 KB |
+| `unsupported_media_type` | 415 | Body isn't JSON |
+| `rate_limited` | 429 | Too many comments or sign-in attempts; see `Retry-After` |
+| `internal_error` | 500 | A bug; the details are in the log |
+| `unavailable` | 503 | The database or configuration isn't ready; see `Retry-After` |
+
+This is what each endpoint puts in `data`:
+
+| Method and path | Body | `data` |
+| --- | --- | --- |
+| `GET /api/stats?slug=` | | `{ views, likes, shares, comments }` |
 | `POST /api/stats` | `{ slug, action: "view" \| "like" \| "share", channel? }` | Same as above |
 | `GET /api/comments?slug=` | | `{ comments: [{ id, name, body, createdAt }] }`, oldest first, up to 500 |
 | `POST /api/comments` | `{ slug, name, body, website }` | `201 { comment, status: "published" \| "pending" }` |
 | `POST /api/track` | `{ type: "pageview", path }` or `{ type: "engagement", path, seconds }` | `202 { accepted: true }`, or `204` for Do Not Track |
 | `GET /api/insights` | | Site totals, and every post, most read first |
 | `GET`, `POST /api/admin` | `{ email, password }` or `{ action: "logout" }` | Dashboard data and sign-in |
-| `GET /api/health` | | `200` when Postgres answers and migrations have run, otherwise `503` |
+| `GET /api/health` | | `{ status: "ok" }` when Postgres answers and migrations have run, otherwise `503` |
 
 **What counts:**
 

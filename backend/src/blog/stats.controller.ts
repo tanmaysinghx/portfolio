@@ -11,25 +11,25 @@ export class StatsController {
   constructor(private readonly stats: StatsService, private readonly visitors: VisitorService) {}
 
   @Get()
-  async get(@Query('slug') slug: unknown) {
-    return { ...(await this.stats.forPost(requireSlug(slug))), configured: true };
+  get(@Query('slug') slug: unknown) {
+    return this.stats.forPost(requireSlug(slug));
   }
 
   @Post()
   @HttpCode(200)
-  async record(@Body() body: Record<string, unknown>, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+  record(@Body() body: Record<string, unknown>, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
     const slug = requireSlug(body['slug']);
     const { action, channel } = body;
     if (action !== 'view' && action !== 'like' && action !== 'share') {
-      throw new ApiError(400, 'expected { slug, action: "view" | "like" | "share" }');
+      throw new ApiError(400, 'action must be view, like or share.');
     }
-    if (action === 'share' && !SHARE_CHANNELS.includes(channel as ShareChannel)) throw new ApiError(400, 'invalid share channel');
+    if (action === 'share' && !SHARE_CHANNELS.includes(channel as ShareChannel)) {
+      throw new ApiError(400, `channel must be one of ${SHARE_CHANNELS.join(', ')}.`);
+    }
 
     const visitor = this.visitors.identify(request, response);
-    const stats =
-      action === 'view' ? await this.stats.recordView(slug, visitor)
-      : action === 'like' ? await this.stats.recordLike(slug, visitor)
-      : await this.stats.recordShare(slug, channel as ShareChannel, visitor);
-    return { ...stats, configured: true };
+    if (action === 'view') return this.stats.recordView(slug, visitor);
+    if (action === 'like') return this.stats.recordLike(slug, visitor);
+    return this.stats.recordShare(slug, channel as ShareChannel, visitor);
   }
 }

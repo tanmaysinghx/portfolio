@@ -8,7 +8,7 @@ import { SearchModalComponent } from './core/components/search-modal/search-moda
 import { SeasonalFallComponent } from './core/components/seasonal-fall/seasonal-fall.component';
 import { SnowPilesComponent } from './core/components/snow-piles/snow-piles.component';
 import { seasonalTheme } from './core/seasonal-theme';
-import { PortfolioDataService } from './core/services/portfolio-data.service';
+
 import { AnalyticsService } from './core/services/analytics.service';
 import { PageLayoutService } from './core/services/page-layout.service';
 
@@ -29,7 +29,7 @@ import { PageLayoutService } from './core/services/page-layout.service';
   styleUrl: './app.scss'
 })
 export class App {
-  private dataService = inject(PortfolioDataService);
+
   readonly layout = inject(PageLayoutService);
   readonly theme = seasonalTheme();
 

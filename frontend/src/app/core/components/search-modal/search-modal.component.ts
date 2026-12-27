@@ -2,7 +2,6 @@ import { Component, inject, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SearchService } from '../../services/search.service';
-import { SearchItem } from '../../models/portfolio.model';
 
 @Component({
   selector: 'app-search-modal',
@@ -12,7 +11,7 @@ import { SearchItem } from '../../models/portfolio.model';
     <div
       *ngIf="searchService.isOpen()"
       class="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-fg/40 backdrop-blur-sm transition-opacity"
-      (click)="onBackdropClick($event)">
+      (click)="searchService.close()">
       
       <div
         role="dialog" aria-modal="true" aria-label="Search the portfolio"
@@ -44,7 +43,7 @@ import { SearchItem } from '../../models/portfolio.model';
           <a
             *ngFor="let item of searchService.filteredResults()"
             [href]="item.href"
-            (click)="selectItem(item)"
+            (click)="searchService.close()"
             class="flex flex-col gap-1 p-3 hover:bg-surface-alt transition-colors group cursor-pointer text-fg no-underline">
             <div class="flex items-center justify-between">
               <span class="font-medium text-sm group-hover:text-accent transition-colors">
@@ -80,13 +79,5 @@ export class SearchModalComponent {
     } else if (event.key === 'Escape' && this.searchService.isOpen()) {
       this.searchService.close();
     }
-  }
-
-  onBackdropClick(event: MouseEvent): void {
-    this.searchService.close();
-  }
-
-  selectItem(item: SearchItem): void {
-    this.searchService.close();
   }
 }

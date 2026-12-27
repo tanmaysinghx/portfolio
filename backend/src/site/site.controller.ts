@@ -38,10 +38,12 @@ export class SiteController {
       await this.tracking.pageView(path, this.visitors.identify(request, response));
     } else if (body['type'] === 'engagement') {
       const seconds = body['seconds'];
-      if (typeof seconds !== 'number' || !Number.isInteger(seconds) || seconds < 1 || seconds > MAX_HEARTBEAT_S) throw new ApiError(400, 'invalid seconds');
+      if (typeof seconds !== 'number' || !Number.isInteger(seconds) || seconds < 1 || seconds > MAX_HEARTBEAT_S) {
+        throw new ApiError(400, `seconds must be a whole number from 1 to ${MAX_HEARTBEAT_S}.`);
+      }
       await this.tracking.engagement(path, seconds, this.visitors.identify(request, response));
     } else {
-      throw new ApiError(400, 'expected type "pageview" or "engagement"');
+      throw new ApiError(400, 'type must be pageview or engagement.');
     }
     response.status(202);
     return { accepted: true };

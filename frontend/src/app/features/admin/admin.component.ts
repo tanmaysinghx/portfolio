@@ -2,7 +2,7 @@ import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Meta } from '@angular/platform-browser';
-import { Insights, PostInsight } from '../../core/models/portfolio.model';
+import { ApiResponse, Insights } from '../../core/models/portfolio.model';
 import { AdminChartComponent } from './admin-chart.component';
 
 @Component({
@@ -39,8 +39,7 @@ export class AdminComponent implements OnInit, OnDestroy {
     this.busy.set(true); this.error.set('');
     try {
       const res = await fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: this.email, password: this.password }) });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error || 'Unable to sign in.');
+      if (!res.ok) throw new Error((await res.json()).error?.message || 'Unable to sign in.');
       this.password = ''; this.authenticated.set(true); await this.refresh();
     } catch (e) { this.error.set(e instanceof Error ? e.message : 'Unable to sign in.'); }
     finally { this.busy.set(false); }
@@ -52,7 +51,7 @@ export class AdminComponent implements OnInit, OnDestroy {
       if (res.status === 401) { this.authenticated.set(false); this.data.set(null); return; }
       this.authenticated.set(true);
       if (!res.ok) throw new Error('Stats are unavailable. Check that the backend is running, then retry.');
-      this.data.set(await res.json());
+      this.data.set((await res.json() as ApiResponse<Insights>).data);
     } catch (e) { this.error.set(e instanceof Error ? e.message : 'Could not load statistics.'); }
     finally { this.busy.set(false); this.checking.set(false); }
   }

@@ -205,13 +205,15 @@ export interface BlogPostMeta {
   readingMinutes: number;
 }
 
+/** The body of every successful /api response. Failures are { error: { code, message } }. */
+export interface ApiResponse<T> { data: T }
+
 export interface BlogStats {
   views: number;
   likes: number;
   /** Optional until the stats API reports them; absent means "unknown", not zero. */
   shares?: number;
   comments?: number;
-  configured: boolean;
 }
 
 export type ShareChannel = 'copy' | 'linkedin' | 'x' | 'native';
@@ -260,7 +262,6 @@ export interface PostInsight {
 }
 
 export interface Insights {
-  configured: true;
   site: SiteInsights;
   /** Most read first. */
   posts: PostInsight[];

@@ -1,5 +1,5 @@
 import { DynamicModule, Module } from '@nestjs/common';
-import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { AdminController } from './admin/admin.controller.js';
 import { AdminSessionService } from './admin/admin-session.service.js';
 import { ModerationController } from './admin/moderation.controller.js';
@@ -8,6 +8,7 @@ import { CommentsService } from './blog/comments.service.js';
 import { StatsController } from './blog/stats.controller.js';
 import { StatsService } from './blog/stats.service.js';
 import { ApiErrorFilter } from './common/api-error.filter.js';
+import { ApiResponseInterceptor } from './common/api-response.js';
 import { VisitorService } from './common/visitor.service.js';
 import { WriteGuard } from './common/write.guard.js';
 import { CONFIG, type Config } from './config.js';
@@ -27,6 +28,7 @@ export class AppModule {
         { provide: CONFIG, useValue: config },
         { provide: APP_FILTER, useClass: ApiErrorFilter },
         { provide: APP_GUARD, useClass: WriteGuard },
+        { provide: APP_INTERCEPTOR, useClass: ApiResponseInterceptor },
         DatabaseService, VisitorService, StatsService, CommentsService, TrackingService, InsightsService, AdminSessionService
       ]
     };

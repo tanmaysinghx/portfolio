@@ -1,14 +1,15 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiError } from './api-error.js';
+import { errorBody } from './api-response.js';
 
 const MESSAGES: Record<number, string> = {
-  400: 'invalid JSON',
-  404: 'not found',
-  413: 'request too large'
+  400: 'The request body is not valid JSON.',
+  404: 'Not found.',
+  413: 'The request body is too large.'
 };
 
-/** Gives every failure the same JSON shape, and never sends internal details to the client. */
+/** Turns every failure into the standard error response, and never sends internal details to the client. */
 @Catch()
 export class ApiErrorFilter implements ExceptionFilter {
   private readonly logger = new Logger('Error');
@@ -27,10 +28,10 @@ export class ApiErrorFilter implements ExceptionFilter {
     // Nest's own errors, and the body parser's, which carry a numeric `status`.
     const status = error instanceof HttpException ? error.getStatus() : Number((error as { status?: unknown })?.status);
     if (status >= 400 && status < 500) {
-      response.status(status).json({ error: MESSAGES[status] ?? 'invalid request' });
+      response.status(status).json(errorBody(status, MESSAGES[status] ?? 'Invalid request.'));
       return;
     }
     this.logger.error(error instanceof Error ? error.stack ?? error.message : String(error));
-    response.status(500).json({ error: 'Something went wrong.' });
+    response.status(500).json(errorBody(500, 'Something went wrong.'));
   }
 }

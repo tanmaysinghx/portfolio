@@ -47,9 +47,9 @@ describe('with a database', { skip: url ? false : 'TEST_DATABASE_URL is not set'
     await react(a, { action: 'share', channel: 'x' });
     const last = await react(a, { action: 'share', channel: 'copy' });
     assert.equal(last.status, 200);
-    const expected = { views: 2, likes: 1, shares: 2, comments: 0, configured: true };
-    assert.deepEqual(last.body, expected);
-    assert.deepEqual((await api.get(`/api/stats?slug=${slug}`)).body, expected);
+    const expected = { views: 2, likes: 1, shares: 2, comments: 0 };
+    assert.deepEqual(last.data, expected);
+    assert.deepEqual((await api.get(`/api/stats?slug=${slug}`)).data, expected);
   });
 
   test('comments publish, dedupe, hold links, rate limit and can be moderated', async () => {
@@ -59,34 +59,34 @@ describe('with a database', { skip: url ? false : 'TEST_DATABASE_URL is not set'
 
     const first = await comment(' Asha ', 'Great post! 👏');
     assert.equal(first.status, 201);
-    assert.equal(first.body.status, 'published');
-    assert.equal(first.body.comment.name, 'Asha');
-    assert.ok(Math.abs(Date.parse(first.body.comment.createdAt) - Date.now()) < 60_000);
+    assert.equal(first.data.status, 'published');
+    assert.equal(first.data.comment.name, 'Asha');
+    assert.ok(Math.abs(Date.parse(first.data.comment.createdAt) - Date.now()) < 60_000);
 
-    assert.equal((await comment('Asha', 'Great post! 👏')).body.comment.id, first.body.comment.id);
+    assert.equal((await comment('Asha', 'Great post! 👏')).data.comment.id, first.data.comment.id);
     const held = await comment('Bot', 'cheap https://spam.example');
-    assert.equal(held.body.status, 'pending');
+    assert.equal(held.data.status, 'pending');
     await comment('Asha', 'One more thought');
     const limited = await comment('Asha', 'And another');
     assert.equal(limited.status, 429);
     assert.equal(limited.headers.get('retry-after'), '600');
 
-    const listed = (await api.get(`/api/comments?slug=${slug}`)).body.comments;
+    const listed = (await api.get(`/api/comments?slug=${slug}`)).data.comments;
     assert.deepEqual(listed.map((c: any) => c.body), ['Great post! 👏', 'One more thought']);
-    assert.deepEqual(listed[0], first.body.comment);
+    assert.deepEqual(listed[0], first.data.comment);
 
     const auth = { authorization: `Bearer ${ADMIN_TOKEN}` };
     const queue = await api.get(`/api/v1/admin/comments?slug=${slug}`, auth);
-    assert.deepEqual(queue.body.comments.map((c: any) => c.id), [held.body.comment.id]);
-    assert.equal(queue.body.nextCursor, null);
+    assert.deepEqual(queue.data.comments.map((c: any) => c.id), [held.data.comment.id]);
+    assert.equal(queue.data.nextCursor, null);
     const page = await api.get(`/api/v1/admin/comments?slug=${slug}&status=published&limit=1`, auth);
-    assert.equal(page.body.nextCursor, first.body.comment.id);
-    const next = await api.get(`/api/v1/admin/comments?slug=${slug}&status=published&limit=1&after=${page.body.nextCursor}`, auth);
-    assert.equal(next.body.comments[0].body, 'One more thought');
+    assert.equal(page.data.nextCursor, first.data.comment.id);
+    const next = await api.get(`/api/v1/admin/comments?slug=${slug}&status=published&limit=1&after=${page.data.nextCursor}`, auth);
+    assert.equal(next.data.comments[0].body, 'One more thought');
 
-    const path = `/api/v1/admin/comments/${held.body.comment.id}`;
+    const path = `/api/v1/admin/comments/${held.data.comment.id}`;
     for (let i = 0; i < 2; i++) assert.equal((await api.send('PATCH', path, { status: 'published' }, auth)).status, 200);
-    assert.equal((await api.get(`/api/stats?slug=${slug}`)).body.comments, 3);
+    assert.equal((await api.get(`/api/stats?slug=${slug}`)).data.comments, 3);
     assert.equal((await api.send('DELETE', path, undefined, auth)).status, 200);
     assert.equal((await api.send('DELETE', path, undefined, auth)).status, 404);
   });
@@ -102,12 +102,11 @@ describe('with a database', { skip: url ? false : 'TEST_DATABASE_URL is not set'
     await track(b, { type: 'engagement', path, seconds: 10 });
     await api.post('/api/stats', { slug, action: 'like' }, as(a));
 
-    const { status, body } = await api.get('/api/insights');
+    const { status, data } = await api.get('/api/insights');
     assert.equal(status, 200);
-    assert.equal(body.configured, true);
-    assert.ok(body.site.pageViews >= 1 && body.site.readingSeconds >= 50);
-    for (const value of Object.values(body.site)) assert.ok(Number.isSafeInteger(value));
-    assert.deepEqual(body.posts.find((p: any) => p.slug === slug),
+    assert.ok(data.site.pageViews >= 1 && data.site.readingSeconds >= 50);
+    for (const value of Object.values(data.site)) assert.ok(Number.isSafeInteger(value));
+    assert.deepEqual(data.posts.find((p: any) => p.slug === slug),
       { slug, views: 0, likes: 1, shares: 0, comments: 0, readers: 1, readingSeconds: 50, avgReadSeconds: 50 });
     const [{ n }] = await db.rows<{ n: number }>('SELECT COUNT(*)::int AS n FROM site_page_views WHERE path = $1', [path]);
     assert.equal(n, 1);

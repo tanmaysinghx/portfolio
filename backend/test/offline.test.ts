@@ -16,7 +16,7 @@ test('answers 503 to every read, and never lets it be cached', async () => {
     assert.equal(reply.headers.get('cdn-cache-control'), null, path);
     assert.equal(reply.headers.get('x-powered-by'), null);
     assert.equal(reply.headers.get('retry-after'), '5');
-    assert.equal(reply.body.configured, false);
+    assert.equal(reply.error?.code, 'unavailable');
   }
 });
 
@@ -25,10 +25,10 @@ test('rejects other sites, non-JSON and malformed bodies', async () => {
   assert.equal((await api.post('/api/stats', like, { origin: 'https://evil.test' })).status, 403);
   assert.equal((await api.post('/api/stats', like, { origin: api.base })).status, 503); // allowed as far as the database
   assert.equal((await api.post('/api/stats', 'x', { 'content-type': 'text/plain' })).status, 415);
-  assert.deepEqual((await api.post('/api/stats', '{nope')).body, { error: 'invalid JSON' });
+  assert.deepEqual((await api.post('/api/stats', '{nope')).error, { code: 'invalid_request', message: 'The request body is not valid JSON.' });
   assert.equal((await api.post('/api/stats', [])).status, 400);
   assert.equal((await api.post('/api/stats', { slug: 'x'.repeat(20_000) })).status, 413);
-  assert.deepEqual((await api.get('/nope')).body, { error: 'not found' });
+  assert.deepEqual((await api.get('/nope')).error, { code: 'not_found', message: 'Not found.' });
 });
 
 test('validates input before touching the database', async () => {
@@ -60,7 +60,7 @@ test('honours Do Not Track, and the honeypot never reaches the database', async 
   assert.equal((await api.post('/api/track', { type: 'pageview', path: '/' }, { dnt: '1' })).status, 204);
   const bot = await api.post('/api/comments', { slug: 'post', name: 'Bot', body: 'buy now', website: 'http://spam' });
   assert.equal(bot.status, 201);
-  assert.equal(bot.body.status, 'pending');
+  assert.equal(bot.data.status, 'pending');
 });
 
 test('dashboard sessions are signed, expire, and can be cleared', async () => {
