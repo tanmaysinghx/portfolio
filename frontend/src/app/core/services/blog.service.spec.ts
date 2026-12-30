@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
-import { BlogService } from './blog.service';
+import { BlogService, isFeatured } from './blog.service';
 
 describe('Blog reactions', () => {
   let service: BlogService;
@@ -30,5 +30,19 @@ describe('Blog reactions', () => {
       http.expectOne('/api/stats').flush(response); await assertion;
       expect(service.hasLiked('example')).toBe(false);
     }
+  });
+});
+
+describe('Featured posts', () => {
+  const day = 86_400_000;
+  const published = Date.parse('2026-12-01');
+  it('stay featured for 20 days, then expire', () => {
+    const post = { featured: true, date: '2026-12-01' };
+    expect(isFeatured(post, published)).toBe(true);
+    expect(isFeatured(post, published + 20 * day)).toBe(true);
+    expect(isFeatured(post, published + 20 * day + 1)).toBe(false);
+  });
+  it('never include posts that were not marked', () => {
+    expect(isFeatured({ featured: false, date: '2026-12-01' }, published)).toBe(false);
   });
 });

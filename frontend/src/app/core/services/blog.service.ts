@@ -7,6 +7,13 @@ import { ApiResponse, BlogComment, BlogCommentPage, BlogPostMeta, BlogStats, Ins
 const LIKED_KEY = 'blog:liked';
 /** After the API looks down, skip calls for this long so pages don't wait on timeouts. */
 const BACKOFF_MS = 30_000;
+/** A post stops being featured this many days after its date. */
+export const FEATURED_DAYS = 20;
+
+/** Whether a post marked `featured: true` is still recent enough to be pinned. */
+export function isFeatured(post: Pick<BlogPostMeta, 'featured' | 'date'>, now = Date.now()): boolean {
+  return !!post.featured && now - Date.parse(post.date) <= FEATURED_DAYS * 86_400_000;
+}
 
 /** Thrown instead of calling the API while it is known to be down. */
 class ApiUnavailableError extends Error {
@@ -38,7 +45,9 @@ export class BlogService {
 
   async loadIndex(): Promise<void> {
     try {
-      this.posts.set(await firstValueFrom(this.http.get<BlogPostMeta[]>('/posts/index.json')));
+      const posts = await firstValueFrom(this.http.get<BlogPostMeta[]>('/posts/index.json'));
+      // Checked in the browser, so old posts drop out without a redeploy.
+      this.posts.set(posts.map(post => ({ ...post, featured: isFeatured(post) })));
     } catch (err) {
       console.warn('Error fetching blog index:', err);
     } finally {

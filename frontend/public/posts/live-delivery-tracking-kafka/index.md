@@ -5,7 +5,6 @@ date: 2026-11-11
 tags: [system-design, kafka, distributed-systems, food-delivery, real-time]
 cover: cover.svg
 coverAlt: A GPS location travels through three Kafka partitions to a customer's tracking screen
-featured: true
 ---
 
 Your delivery partner takes a left. A moment later, the tiny scooter on your screen takes the same left.

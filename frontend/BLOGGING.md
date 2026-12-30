@@ -22,7 +22,7 @@ tags: [angular, migration] # lowercase-with-dashes; each tag is a page at /blog/
 cover: cover.webp          # optional; relative to the post folder or an absolute /path
 ogImage: cover.png         # optional; link-preview image (PNG/JPG; SVG covers fall back to a same-named .png)
 coverAlt: Old JSF screen next to the new Angular one
-featured: true             # optional; pins the post to the top of /blog (newest featured post leads)
+featured: true             # optional; pins and tints the post on /blog for 20 days after `date`, then it sorts normally
 draft: true                # optional; visible in `npm start`, never deployed
 ---
 ```

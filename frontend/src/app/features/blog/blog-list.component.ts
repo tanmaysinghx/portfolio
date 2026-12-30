@@ -68,6 +68,7 @@ const PAGE_SIZE = 8;
           <a
             *ngIf="lead() as post"
             [routerLink]="['/blog', post.slug]"
+            [class.is-featured]="post.featured"
             class="featured-card group grid grid-cols-1 sm:grid-cols-[220px_minmax(0,1fr)] lg:grid-cols-[320px_minmax(0,1fr)] gap-8 lg:gap-10 items-center text-fg no-underline mb-8 pb-8 border-b border-hair">
             <div class="hidden sm:block aspect-[16/10] overflow-hidden bg-bg-2 border border-hair rounded-md">
               <img
@@ -147,6 +148,7 @@ const PAGE_SIZE = 8;
                   <a
                     [routerLink]="['/blog', post.slug]"
                     [fragment]="hits().get(post.slug)?.id || undefined"
+                    [class.is-featured]="post.featured"
                     class="article-row group grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_128px] gap-6 sm:gap-8 py-6 text-fg no-underline items-center">
                     <div class="min-w-0">
                       <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 mb-2 font-mono text-[11px] uppercase tracking-[0.04em] text-muted">
@@ -249,6 +251,10 @@ const PAGE_SIZE = 8;
     .featured-card:focus-visible, .article-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
     .article-row { transition: background-color 0.15s; }
     .article-row:hover { background-color: var(--accent-wash); }
+    .is-featured, .article-row.is-featured { background-color: color-mix(in srgb, var(--accent) 8%, transparent); }
+    .article-row.is-featured:hover { background-color: color-mix(in srgb, var(--accent) 12%, transparent); }
+    .featured-card.is-featured { padding: 24px; border-radius: 6px; }
+    .article-row.is-featured { padding-inline: 16px; }
     .list-controls { width: 100%; max-width: 540px; }
     .topic-filter { flex: 0 1 210px; min-width: 0; }
     .topic-filter select {

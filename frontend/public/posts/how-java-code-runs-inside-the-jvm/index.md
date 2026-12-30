@@ -5,7 +5,6 @@ date: 2026-09-12
 tags: [java, jvm, bytecode, fundamentals]
 cover: cover.svg
 coverAlt: A diagram tracing Java source through bytecode and the JVM to native CPU instructions
-featured: true
 draft: false
 ---
 

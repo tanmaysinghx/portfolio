@@ -6,7 +6,6 @@ tags: [java, rust, jvm, system-design, case-study, aws]
 cover: listing-cover.svg
 ogImage: cover.png
 coverAlt: An ink-drawn coffee cup and a rust-coloured crab at either end of a line, with a database between them
-featured: true
 ---
 
 Two engineers at Amazon had never written a line of C, C++ or Rust. They were given a component that their team had spent **years** tuning in Kotlin, from 2,000 up to 3,000 transactions per second, and asked to rewrite it in Rust.
