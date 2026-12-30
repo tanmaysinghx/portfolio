@@ -48,6 +48,8 @@ export interface HeroConfig {
   identities: IdentityItem[];
   portrait: {
     src: string;
+    srcset: string;
+    sizes: string;
     alt: string;
   };
   introduction: string;
@@ -185,6 +187,12 @@ export interface FooterConfig {
   copyright: string;
   tagline: string;
   columns: FooterColumn[];
+}
+
+export interface Quote {
+  text: string;
+  author: string;
+  source: string;
 }
 
 export interface SearchItem {

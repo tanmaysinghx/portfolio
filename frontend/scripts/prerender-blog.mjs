@@ -12,6 +12,9 @@ const SITE = (process.env.SITE_URL ?? 'https://www.tanmaysinghx.com').replace(/\
 const AUTHOR = 'Tanmay Singh';
 const DEFAULT_IMAGE = '/images/tanmay/portrait-scarf.webp';
 
+/** The post list, needed by the home and blog pages as soon as they start. */
+const PRELOAD_POSTS = '\n  <link rel="preload" href="/posts/index.json" as="fetch" crossorigin>';
+
 const escapeHtml = s =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const exists = p => access(p).then(() => true, () => false);
@@ -122,7 +125,8 @@ async function writeHome(template, posts) {
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="${AUTHOR}">
   <meta property="og:url" content="${SITE}/">
-  <meta name="twitter:card" content="summary_large_image">${structured}
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" as="image" href="${e(hero.portrait.src)}" imagesrcset="${e(hero.portrait.srcset)}" imagesizes="${e(hero.portrait.sizes)}" fetchpriority="high">${PRELOAD_POSTS}${structured}
 </head>`);
   await writeFile(join(DIST, 'index.html'), withBody(head, html));
 }
@@ -181,7 +185,7 @@ async function writeTopics(template, posts, topics, promoted) {
       url,
       image: await socialImage(tagged[0]),
       type: 'website',
-      extra: (promoted.includes(topic) ? '' : '\n  <meta name="robots" content="noindex, follow">') + structured
+      extra: (promoted.includes(topic) ? '' : '\n  <meta name="robots" content="noindex, follow">') + PRELOAD_POSTS + structured
     });
     const body = `
 <main class="container">
@@ -241,6 +245,7 @@ async function main() {
       image,
       type: 'article',
       extra:
+        PRELOAD_POSTS +
         `\n  <meta property="article:published_time" content="${post.date}">` +
         (post.updated ? `\n  <meta property="article:modified_time" content="${post.updated}">` : '') +
         post.tags.map(t => `\n  <meta property="article:tag" content="${escapeHtml(t)}">`).join('') +
@@ -286,7 +291,7 @@ async function main() {
     url: `${SITE}/blog`,
     image: SITE + DEFAULT_IMAGE,
     type: 'website',
-    extra: jsonLd({
+    extra: PRELOAD_POSTS + jsonLd({
       '@context': 'https://schema.org',
       '@type': 'Blog',
       name: `${AUTHOR}'s blog`,

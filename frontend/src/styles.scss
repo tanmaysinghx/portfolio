@@ -406,6 +406,14 @@ app-header nav a.nav-current::after { content: ""; position: absolute; left: 12p
   letter-spacing: -0.065em;
   user-select: none;
 }
+/* Loading placeholders. Reduced motion stops the sweep through the global rule below. */
+.shimmer {
+  background: linear-gradient(100deg, var(--hair) 35%, var(--surface-raised) 50%, var(--hair) 65%) 100% 0 / 300% 100%;
+  animation: shimmer 1.5s linear infinite;
+}
+span.shimmer, div.shimmer { display: block; border-radius: 4px; }
+@keyframes shimmer { to { background-position: 0 0; } }
+
 .hero-introduction {
   max-width: 490px;
   margin: 0 0 28px;

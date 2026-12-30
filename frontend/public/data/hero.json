@@ -7,6 +7,8 @@
   ],
   "portrait": {
     "src": "/images/tanmay/portrait-scarf.webp",
+    "srcset": "/images/tanmay/portrait-scarf-680.webp 680w, /images/tanmay/portrait-scarf.webp 850w",
+    "sizes": "(max-width: 639px) 340px, (max-width: 1023px) 420px, 528px",
     "alt": "Ink sketch of Tanmay Singh in sunglasses and a brown scarf"
   },
   "introduction": "I’m Tanmay, a Java full-stack engineer. By day I take legacy JSF and JSP systems and give them a second life with Spring Boot and Angular. After hours I build self-hosted, open-source infrastructure in Java 25.",

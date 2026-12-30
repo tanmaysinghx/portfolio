@@ -476,7 +476,7 @@
 .post-mobile-contents a[aria-current='location'] { color: var(--accent-ink); }
 .post-loading { padding-block: 36px 64px; }
 .post-loading-lines { display: grid; gap: 18px; margin-top: 24px; }
-.post-loading-lines span { height: 12px; border-radius: 4px; background: var(--hair); }
+.post-loading-lines span { height: 12px; }
 .post-loading-lines span:nth-child(2) { width: 92%; }
 .post-loading-lines span:last-child { width: 65%; }
 

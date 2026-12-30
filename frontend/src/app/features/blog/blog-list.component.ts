@@ -6,6 +6,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BlogService, isNew } from '../../core/services/blog.service';
 import { ReadingProgressService } from '../../core/services/reading-progress.service';
 import { BlogPostMeta } from '../../core/models/portfolio.model';
+import { ShimmerImageDirective } from '../../shared/directives/shimmer-image.directive';
 import { DinoNotFoundComponent } from '../not-found/dino-not-found.component';
 import { MIN_POSTS_TO_PROMOTE, listTopics } from './topics';
 
@@ -14,7 +15,7 @@ const PAGE_SIZE = 10;
 @Component({
   selector: 'app-blog-list',
   standalone: true,
-  imports: [CommonModule, RouterLink, DinoNotFoundComponent],
+  imports: [CommonModule, RouterLink, DinoNotFoundComponent, ShimmerImageDirective],
   template: `
     <app-dino-not-found *ngIf="notFound()" />
     <main *ngIf="!notFound()" class="w-full">
@@ -28,7 +29,7 @@ const PAGE_SIZE = 10;
         </div>
         <div *ngIf="!activeTag()" class="container">
           <p class="font-mono text-[11px] tracking-[0.08em] uppercase text-accent m-0 mb-3">
-            Blog · {{ blog.posts().length }} {{ blog.posts().length === 1 ? 'post' : 'posts' }}
+            Blog<ng-container *ngIf="blog.isLoaded()"> · {{ blog.posts().length }} {{ blog.posts().length === 1 ? 'post' : 'posts' }}</ng-container>
           </p>
           <h1 id="blog-title" class="m-0 text-[clamp(34px,3.8vw,48px)] font-medium tracking-[-0.045em] leading-[1.08]">
             Notes from the
@@ -64,6 +65,24 @@ const PAGE_SIZE = 10;
             Nothing published yet. The first post is on its way.
           </p>
 
+          @if (!blog.isLoaded()) {
+            <div role="status">
+              <span class="sr-only">Loading posts…</span>
+              @if (!activeTag()) {
+                <div class="grid grid-cols-1 sm:grid-cols-[220px_minmax(0,1fr)] lg:grid-cols-[288px_minmax(0,1fr)] gap-6 lg:gap-9 items-center mb-8 pb-8 border-b border-hair">
+                  <div class="shimmer hidden sm:block aspect-[16/10]"></div>
+                  <div><span class="shimmer h-3 w-40"></span><span class="shimmer h-8 w-4/5 mt-4"></span><span class="shimmer h-3 mt-5"></span><span class="shimmer h-3 w-2/3 mt-3"></span></div>
+                </div>
+              }
+              @for (row of [1, 2, 3, 4, 5]; track row) {
+                <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_120px] gap-6 py-4 border-b border-hair items-center">
+                  <div><span class="shimmer h-3 w-40"></span><span class="shimmer h-5 w-3/4 mt-3"></span><span class="shimmer h-3 mt-3"></span></div>
+                  <div class="shimmer hidden sm:block aspect-[16/10]"></div>
+                </div>
+              }
+            </div>
+          }
+
           <!-- Featured (or latest) post, only on the unfiltered first page -->
           <a
             *ngIf="lead() as post"
@@ -72,6 +91,7 @@ const PAGE_SIZE = 10;
             class="featured-card group grid grid-cols-1 sm:grid-cols-[220px_minmax(0,1fr)] lg:grid-cols-[288px_minmax(0,1fr)] gap-6 lg:gap-9 items-center text-fg no-underline mb-8 pb-8 border-b border-hair">
             <div class="hidden sm:block aspect-[16/10] overflow-hidden bg-bg-2 border border-hair rounded-md">
               <img
+                appShimmer
                 *ngIf="post.cover; else coverFallback"
                 [src]="post.cover"
                 [alt]="post.coverAlt"
@@ -180,6 +200,8 @@ const PAGE_SIZE = 10;
                     </div>
                     <div class="hidden sm:block aspect-[16/10] overflow-hidden bg-bg-2 border border-hair rounded">
                       <img
+                        appShimmer
+                        decoding="async"
                         *ngIf="post.cover"
                         [src]="post.cover"
                         [alt]="post.coverAlt"

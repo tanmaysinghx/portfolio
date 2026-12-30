@@ -16,7 +16,7 @@ describe('Missing-page routes', () => {
     TestBed.configureTestingModule({ providers: [
       provideRouter(routes), provideHttpClient(), provideHttpClientTesting(),
       { provide: BlogService, useValue: {
-        posts: signal([]), hasLiked: () => false,
+        posts: signal([]), isLoaded: signal(true), hasLiked: () => false,
         getBody: () => Promise.reject(new Error('Post not found'))
       } }
     ] });

@@ -3,6 +3,7 @@ import { RouterOutlet } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { GameDockComponent } from './core/components/game-dock/game-dock.component';
 import { HeaderComponent } from './core/components/header/header.component';
+import { DailyQuoteComponent } from './core/components/daily-quote/daily-quote.component';
 import { FooterComponent } from './core/components/footer/footer.component';
 import { SearchModalComponent } from './core/components/search-modal/search-modal.component';
 import { ResumeFormComponent } from './core/components/resume-form/resume-form.component';
@@ -21,6 +22,7 @@ import { PageLayoutService } from './core/services/page-layout.service';
     CommonModule,
     RouterOutlet,
     HeaderComponent,
+    DailyQuoteComponent,
     FooterComponent,
     SearchModalComponent,
     ResumeFormComponent,

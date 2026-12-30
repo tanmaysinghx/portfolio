@@ -38,6 +38,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&family=Geist:wght@100..900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 
+  <!-- Every page reads these, so fetch them alongside the scripts instead of after them -->
+  <link rel="preload" href="/data/profile.json" as="fetch" crossorigin>
+  <link rel="preload" href="/data/navigation.json" as="fetch" crossorigin>
+  <link rel="preload" href="/data/hero.json" as="fetch" crossorigin>
+  <link rel="preload" href="/data/work.json" as="fetch" crossorigin>
+  <link rel="preload" href="/data/open-source.json" as="fetch" crossorigin>
+  <link rel="preload" href="/data/stack.json" as="fetch" crossorigin>
+  <link rel="preload" href="/data/footer.json" as="fetch" crossorigin>
+  <link rel="preload" href="/data/search.json" as="fetch" crossorigin>
+
   <!-- Interactive Hairline Figures Script -->
   <script src="/illustrations/identity-figures.js" defer></script>
 </head>

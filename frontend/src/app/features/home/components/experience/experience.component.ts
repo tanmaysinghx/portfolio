@@ -24,6 +24,10 @@ import { WorkConfig } from '../../../../core/models/portfolio.model';
 
         <!-- Role Cards -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
+          @if (!work && loading) {
+            <div class="shimmer h-[420px]" aria-hidden="true"></div>
+            <div class="shimmer h-[420px]" aria-hidden="true"></div>
+          }
           <article
             *ngFor="let role of work?.roles; let idx = index"
             class="experience-card bg-bg-2 p-7 sm:p-8 flex flex-col gap-5 transition-transform hover:-translate-y-0.5 duration-200">
@@ -101,6 +105,7 @@ import { WorkConfig } from '../../../../core/models/portfolio.model';
 })
 export class ExperienceComponent {
   @Input() work: WorkConfig | null = null;
+  @Input() loading = false;
 
   private readonly openRoles = signal<Set<number>>(new Set());
 

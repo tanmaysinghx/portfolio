@@ -9,6 +9,7 @@ import {
   OpenSourceConfig,
   StackConfig,
   FooterConfig,
+  Quote,
   SearchItem
 } from '../models/portfolio.model';
 
@@ -26,11 +27,15 @@ export class PortfolioDataService {
   readonly openSource = signal<OpenSourceConfig | null>(null);
   readonly stack = signal<StackConfig | null>(null);
   readonly footer = signal<FooterConfig | null>(null);
+  readonly quotes = signal<Quote[]>([]);
   readonly searchIndex = signal<SearchItem[]>([]);
+  /** True once loading has finished, even if it failed. */
   readonly isLoaded = signal<boolean>(false);
+  readonly quotesLoaded = signal<boolean>(false);
 
   constructor() {
     this.loadAllData();
+    this.loadQuotes();
   }
 
   async loadAllData(): Promise<void> {
@@ -55,9 +60,21 @@ export class PortfolioDataService {
       this.stack.set(stack);
       this.footer.set(footer);
       this.searchIndex.set(searchIndex);
-      this.isLoaded.set(true);
     } catch (err) {
       console.warn('Error fetching portfolio JSON files:', err);
+    } finally {
+      this.isLoaded.set(true);
+    }
+  }
+
+  /** Separate from the rest, so a missing quote never holds back the page. */
+  async loadQuotes(): Promise<void> {
+    try {
+      this.quotes.set(await firstValueFrom(this.http.get<Quote[]>('/data/quotes.json')));
+    } catch (err) {
+      console.warn('Error fetching quotes:', err);
+    } finally {
+      this.quotesLoaded.set(true);
     }
   }
 }

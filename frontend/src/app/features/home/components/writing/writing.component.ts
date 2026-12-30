@@ -2,26 +2,30 @@ import { Component, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { BlogService, isNew } from '../../../../core/services/blog.service';
+import { ShimmerImageDirective } from '../../../../shared/directives/shimmer-image.directive';
 import { topicName } from '../../../blog/topics';
 
 /** The three newest posts, so the blog is discoverable from the home page. */
 @Component({
   selector: 'app-writing',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, ShimmerImageDirective],
   template: `
-    <section *ngIf="latest().length" id="writing" class="py-20 bg-bg-2 border-t border-hair" aria-labelledby="home-writing-title">
+    <section *ngIf="latest().length || !loaded()" id="writing" class="py-20 bg-bg-2 border-t border-hair" aria-labelledby="home-writing-title">
       <div class="container">
         <p class="eyebrow section-eyebrow">04 / WRITTEN DOWN</p>
         <div class="flex flex-wrap justify-between items-end gap-4 mb-8">
           <h2 id="home-writing-title" class="m-0 font-medium text-[clamp(28px,3.5vw,44px)] tracking-[-0.02em] leading-[1.15]">
             Latest from <span class="heading-highlight">the blog.</span>
           </h2>
-          <a routerLink="/blog" class="inline-link"><span>All {{ total() }} posts</span><span aria-hidden="true">→</span></a>
+          <a routerLink="/blog" class="inline-link"><span>All {{ total() || '' }} posts</span><span aria-hidden="true">→</span></a>
         </div>
         <div class="writing-grid">
+          @if (!loaded()) {
+            @for (card of [1, 2, 3]; track card) { <div class="shimmer h-[112px] md:h-[380px]" aria-hidden="true"></div> }
+          }
           <a *ngFor="let post of latest()" [routerLink]="['/blog', post.slug]" class="writing-card">
-            <img *ngIf="post.cover" [src]="post.cover" alt="" width="1600" height="1000" loading="lazy" />
+            <img appShimmer *ngIf="post.cover" [src]="post.cover" alt="" width="1600" height="1000" loading="lazy" decoding="async" />
             <span class="writing-text">
               <span class="writing-meta">
                 <span *ngIf="isNew(post)" class="writing-new">New</span>
@@ -62,6 +66,7 @@ export class WritingComponent {
   private readonly blog = inject(BlogService);
   readonly isNew = isNew;
   readonly topicName = topicName;
+  readonly loaded = this.blog.isLoaded;
   readonly total = computed(() => this.blog.posts().length);
   readonly latest = computed(() => [...this.blog.posts()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3));
 }

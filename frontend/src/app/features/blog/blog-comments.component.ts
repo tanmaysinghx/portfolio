@@ -24,7 +24,10 @@ const MAX_BODY = 1000;
         <span *ngIf="state() === 'ready'" class="comments-count">{{ comments().length }}</span>
       </div>
 
-      <div *ngIf="state() === 'loading'" class="blog-loading">Loading comments…</div>
+      <div *ngIf="state() === 'loading'" role="status">
+        <span class="sr-only">Loading comments…</span>
+        <span class="shimmer h-3 w-32 mt-6"></span><span class="shimmer h-3 mt-3"></span><span class="shimmer h-3 w-2/3 mt-3"></span>
+      </div>
 
       <div *ngIf="state() === 'unavailable'" class="comments-notice" role="status">
         <p>Comments aren’t open yet. You can write one now and it’ll be kept on this device until they are.</p>

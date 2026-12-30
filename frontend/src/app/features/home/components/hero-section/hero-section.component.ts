@@ -2,12 +2,13 @@ import { Component, Input, OnDestroy, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HeroConfig } from '../../../../core/models/portfolio.model';
 import { seasonalTheme } from '../../../../core/seasonal-theme';
+import { ShimmerImageDirective } from '../../../../shared/directives/shimmer-image.directive';
 import { HairlineArtDirective } from '../../../../shared/directives/hairline-art.directive';
 
 @Component({
   selector: 'app-hero-section',
   standalone: true,
-  imports: [CommonModule, HairlineArtDirective],
+  imports: [CommonModule, HairlineArtDirective, ShimmerImageDirective],
   template: `
     <section class="portfolio-hero" aria-labelledby="home-title">
       <h1 id="home-title" class="sr-only">Tanmay Singh, Java full-stack engineer</h1>
@@ -21,6 +22,11 @@ import { HairlineArtDirective } from '../../../../shared/directives/hairline-art
 
           <!-- Identity Stage: Engineer, Builder, Explorer -->
           <div class="identity-list" (mouseenter)="stopAutoplay()" (focusin)="stopAutoplay()">
+            @if (!hero && loading) {
+              @for (width of ['70%', '58%', '66%']; track width) {
+                <div class="identity-row flex items-center" aria-hidden="true"><span class="shimmer h-[62%]" [style.width]="width"></span></div>
+              }
+            }
             <div
               *ngFor="let item of hero?.identities; let idx = index"
               class="identity-row relative flex items-center">
@@ -81,11 +87,17 @@ import { HairlineArtDirective } from '../../../../shared/directives/hairline-art
 
           <!-- Hero Intro Paragraph -->
           <p class="hero-introduction">
+            @if (!hero && loading) {
+              @for (width of ['100%', '94%', '72%']; track width) {
+                <span class="shimmer h-3 my-[8px]" [style.width]="width" aria-hidden="true"></span>
+              }
+            }
             {{ hero?.introduction }}
           </p>
 
           <!-- CTAs -->
-          <div class="hero-actions flex flex-wrap items-center gap-6">
+          @if (!hero && loading) { <span class="shimmer h-[46px] w-[167px]" aria-hidden="true"></span> }
+          <div *ngIf="hero" class="hero-actions flex flex-wrap items-center gap-6">
             <a [href]="hero?.cta?.href" class="primary-cta text-[13px] px-4 py-3">
               {{ hero?.cta?.label }}
             </a>
@@ -101,12 +113,16 @@ import { HairlineArtDirective } from '../../../../shared/directives/hairline-art
         <figure class="hero-portrait">
           <div class="portrait-art">
             <span class="portrait-note" aria-hidden="true">Always building.<br>Always curious.</span>
+          @if (!hero && loading) { <div class="shimmer aspect-[850/822]" aria-hidden="true"></div> }
           <img
+            appShimmer
             *ngIf="hero?.portrait as portrait"
+            [attr.sizes]="portrait.sizes"
+            [attr.srcset]="portrait.srcset"
             [src]="portrait.src"
             [alt]="portrait.alt"
-            width="1100"
-            height="1035"
+            width="850"
+            height="822"
             fetchpriority="high"
             class="portrait-image" />
           </div>
@@ -147,6 +163,7 @@ import { HairlineArtDirective } from '../../../../shared/directives/hairline-art
 })
 export class HeroSectionComponent implements OnInit, OnDestroy {
   @Input() hero: HeroConfig | null = null;
+  @Input() loading = false;
 
   readonly greeting = { christmas: 'Merry Christmas', newyear: 'Happy New Year', snow: 'Hello' }[seasonalTheme() ?? 'snow'];
 

@@ -24,6 +24,7 @@ import { highlightCode, renderCharts, renderDiagrams } from './enhance';
 import { mountSimulations } from './sims';
 import { BlogCommentsComponent } from './blog-comments.component';
 import { topicName } from './topics';
+import { ShimmerImageDirective } from '../../shared/directives/shimmer-image.directive';
 import { DinoNotFoundComponent } from '../not-found/dino-not-found.component';
 
 const VIEWED_KEY = 'blog:viewed';
@@ -32,7 +33,7 @@ const HEADER_OFFSET = 88;
 @Component({
   selector: 'app-blog-post',
   standalone: true,
-  imports: [CommonModule, RouterLink, BlogCommentsComponent, DinoNotFoundComponent],
+  imports: [CommonModule, RouterLink, BlogCommentsComponent, DinoNotFoundComponent, ShimmerImageDirective],
   template: `
     <div *ngIf="!notFound()" class="fixed top-0 left-0 right-0 h-[3px] z-50 pointer-events-none" aria-hidden="true">
       <div class="h-full bg-accent origin-left" [style.transform]="'scaleX(' + progress() + ')'"></div>
@@ -71,7 +72,7 @@ const HEADER_OFFSET = 88;
               <a *ngFor="let tag of post.tags" [routerLink]="['/blog/topic', tag]" class="post-tag">{{ topicName(tag) }}</a>
             </div>
           </div>
-          <img *ngIf="post.cover" [src]="post.cover" [alt]="post.coverAlt" class="post-cover" />
+          <img appShimmer *ngIf="post.cover" [src]="post.cover" [alt]="post.coverAlt" class="post-cover" />
         </header>
 
         <div *ngIf="sectionToc().length > 1" class="container article-shell post-mobile-toc mb-8">
@@ -92,7 +93,7 @@ const HEADER_OFFSET = 88;
           <div class="article-main">
             <div *ngIf="loading()" class="post-loading" role="status">
               <span class="blog-loading">Opening the article…</span>
-              <div class="post-loading-lines" aria-hidden="true"><span></span><span></span><span></span></div>
+              <div class="post-loading-lines" aria-hidden="true"><span class="shimmer"></span><span class="shimmer"></span><span class="shimmer"></span><span class="shimmer"></span><span class="shimmer"></span></div>
             </div>
             <div #content class="blog-prose" (click)="onContentClick($event)"></div>
 
@@ -171,7 +172,7 @@ const HEADER_OFFSET = 88;
           <div class="related-posts">
             <a *ngFor="let post of related()" [routerLink]="['/blog', post.slug]" class="related-card">
               <div class="related-cover" *ngIf="post.cover">
-                <img [src]="post.cover" [alt]="post.coverAlt" loading="lazy" />
+                <img appShimmer [src]="post.cover" [alt]="post.coverAlt" loading="lazy" decoding="async" />
               </div>
               <span class="related-meta">{{ post.date | date: 'mediumDate' }} · {{ post.readingMinutes }} min read</span>
               <span class="related-title">{{ post.title }}</span>

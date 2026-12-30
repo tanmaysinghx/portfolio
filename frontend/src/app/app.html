@@ -3,6 +3,7 @@
   <app-seasonal-fall *ngIf="theme && !layout.immersive()" [confetti]="theme === 'newyear'"></app-seasonal-fall>
   <app-snow-piles *ngIf="(theme === 'snow' || theme === 'christmas') && !layout.immersive()"></app-snow-piles>
   <app-header *ngIf="!layout.immersive()"></app-header>
+  <app-daily-quote *ngIf="!layout.immersive()"></app-daily-quote>
   <div id="main-content" class="flex-1" tabindex="-1">
     <router-outlet></router-outlet>
   </div>

@@ -20,8 +20,8 @@ import { WritingComponent } from './components/writing/writing.component';
   ],
   template: `
     <main class="w-full">
-      <app-hero-section [hero]="hero()"></app-hero-section>
-      <app-experience [work]="work()"></app-experience>
+      <app-hero-section [hero]="hero()" [loading]="!loaded()"></app-hero-section>
+      <app-experience [work]="work()" [loading]="!loaded()"></app-experience>
       <app-open-source [oss]="openSource()"></app-open-source>
       <app-stack [stack]="stack()"></app-stack>
       <app-writing></app-writing>
@@ -31,6 +31,7 @@ import { WritingComponent } from './components/writing/writing.component';
 export class HomeComponent {
   private dataService = inject(PortfolioDataService);
 
+  readonly loaded = this.dataService.isLoaded;
   readonly hero = this.dataService.hero;
   readonly work = this.dataService.work;
   readonly openSource = this.dataService.openSource;
