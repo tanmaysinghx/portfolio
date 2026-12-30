@@ -34,7 +34,7 @@ const HUB_POSITION = { x: 50, y: 47 };
         </div>
 
         <!-- Ecosystem: diagram + detail -->
-        <div class="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-5 mb-16">
+        <div class="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-5 mb-12">
           <!-- Diagram -->
           <div class="ecosystem-diagram relative bg-bg border border-hair aspect-square sm:aspect-[5/4] overflow-hidden">
             <span class="absolute top-4 left-4 font-mono text-[10px] tracking-[0.08em] uppercase text-muted">The Portal ecosystem · click a node</span>
@@ -96,7 +96,7 @@ const HUB_POSITION = { x: 50, y: 47 };
         </div>
 
         <!-- Featured project -->
-        <article *ngIf="oss?.featured as app" class="bg-bg border border-hair p-7 sm:p-8 mb-16 grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-6 lg:gap-12">
+        <article *ngIf="oss?.featured as app" class="bg-bg border border-hair p-7 sm:p-8 mb-12 grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-6 lg:gap-12">
           <div class="flex flex-col gap-4">
             <span class="font-mono text-[11px] tracking-[0.08em] uppercase text-accent">{{ app.status }}</span>
             <h3 class="m-0 text-[clamp(28px,3vw,40px)] font-medium tracking-[-0.025em] leading-[1.05]">{{ app.name }}</h3>
@@ -119,7 +119,7 @@ const HUB_POSITION = { x: 50, y: 47 };
           <h3 class="m-0 text-[clamp(22px,2.4vw,28px)] font-medium tracking-[-0.02em]">{{ oss?.librariesTitle }}</h3>
           <span class="font-mono text-[11px] tracking-[0.08em] uppercase text-muted hidden sm:inline">Java 25 · Spring Boot 4</span>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-hair border border-hair mb-16">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-hair border border-hair mb-12">
           <article *ngFor="let lib of oss?.libraries" class="library-card bg-bg p-6 flex flex-col gap-3 group">
             <div class="flex items-baseline justify-between gap-3">
               <h4 class="m-0 text-lg font-medium group-hover:text-accent transition-colors">
@@ -141,47 +141,44 @@ const HUB_POSITION = { x: 50, y: 47 };
           </article>
         </div>
 
-        <!-- npm -->
-        <div class="flex items-baseline justify-between gap-4 mb-5">
-          <h3 class="m-0 text-[clamp(22px,2.4vw,28px)] font-medium tracking-[-0.02em]">{{ oss?.npmTitle }}</h3>
-          <a [href]="oss?.npmProfile?.href" target="_blank" rel="noopener noreferrer" class="inline-link">
-            <span>{{ oss?.npmProfile?.label }}</span><span aria-hidden="true">↗</span>
-          </a>
-        </div>
-        <div class="flex flex-col divide-y divide-hair border border-hair bg-bg">
-          <a
-            *ngFor="let pkg of oss?.npm"
-            [href]="pkg.href"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="grid grid-cols-1 md:grid-cols-[1.1fr_80px_1.6fr_24px] items-center gap-2 md:gap-6 p-5 md:px-6 no-underline text-fg group hover:bg-accent-wash transition-colors">
-            <span class="break-words min-w-0 font-mono text-[15px] group-hover:text-accent transition-colors">{{ pkg.name }}</span>
-            <span class="font-mono text-[11px] text-muted">v{{ pkg.version }}</span>
-            <span class="text-muted text-[13px] leading-snug">{{ pkg.description }}</span>
-            <b class="hidden md:block text-[22px] font-normal leading-none group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" aria-hidden="true">↗</b>
-          </a>
+        <!-- Published packages: npm and Maven Central side by side -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-5 gap-y-10 items-start">
+          <div class="min-w-0">
+            <div class="flex items-baseline justify-between gap-4 mb-4">
+              <h3 class="m-0 text-[clamp(20px,2vw,24px)] font-medium tracking-[-0.02em]">{{ oss?.npmTitle }}</h3>
+              <a [href]="oss?.npmProfile?.href" target="_blank" rel="noopener noreferrer" class="inline-link shrink-0">
+                <span>{{ oss?.npmProfile?.label }}</span><span aria-hidden="true">↗</span>
+              </a>
+            </div>
+            <ng-container *ngTemplateOutlet="packages; context: { $implicit: oss?.npm }"></ng-container>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-baseline justify-between gap-4 mb-4">
+              <h3 class="m-0 text-[clamp(20px,2vw,24px)] font-medium tracking-[-0.02em]">{{ oss?.mavenTitle }}</h3>
+              <a [href]="oss?.mavenProfile?.href" target="_blank" rel="noopener noreferrer" class="inline-link shrink-0">
+                <span>{{ oss?.mavenProfile?.label }}</span><span aria-hidden="true">↗</span>
+              </a>
+            </div>
+            <ng-container *ngTemplateOutlet="packages; context: { $implicit: oss?.maven }"></ng-container>
+          </div>
         </div>
 
-        <!-- Maven Central -->
-        <div class="flex items-baseline justify-between gap-4 mt-16 mb-5">
-          <h3 class="m-0 text-[clamp(22px,2.4vw,28px)] font-medium tracking-[-0.02em]">{{ oss?.mavenTitle }}</h3>
-          <a [href]="oss?.mavenProfile?.href" target="_blank" rel="noopener noreferrer" class="inline-link">
-            <span>{{ oss?.mavenProfile?.label }}</span><span aria-hidden="true">↗</span>
-          </a>
-        </div>
-        <div class="flex flex-col divide-y divide-hair border border-hair bg-bg">
-          <a
-            *ngFor="let pkg of oss?.maven"
-            [href]="pkg.href"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="grid grid-cols-1 md:grid-cols-[1.1fr_80px_1.6fr_24px] items-center gap-2 md:gap-6 p-5 md:px-6 no-underline text-fg group hover:bg-accent-wash transition-colors">
-            <span class="break-words min-w-0 font-mono text-[15px] group-hover:text-accent transition-colors break-all">{{ pkg.name }}</span>
-            <span class="font-mono text-[11px] text-muted">v{{ pkg.version }}</span>
-            <span class="text-muted text-[13px] leading-snug">{{ pkg.description }}</span>
-            <b class="hidden md:block text-[22px] font-normal leading-none group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" aria-hidden="true">↗</b>
-          </a>
-        </div>
+        <ng-template #packages let-list>
+          <div class="flex flex-col divide-y divide-hair border border-hair bg-bg">
+            <a
+              *ngFor="let pkg of list"
+              [href]="pkg.href"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="block px-5 py-3.5 no-underline text-fg group hover:bg-accent-wash transition-colors">
+              <span class="flex items-baseline justify-between gap-4">
+                <span class="min-w-0 break-words font-mono text-[14px] group-hover:text-accent transition-colors">{{ pkg.name }}</span>
+                <span class="shrink-0 font-mono text-[11px] text-muted">v{{ pkg.version }} <span aria-hidden="true">↗</span></span>
+              </span>
+              <span class="block mt-1 text-muted text-[13px] leading-snug">{{ pkg.description }}</span>
+            </a>
+          </div>
+        </ng-template>
       </div>
     </section>
   `,

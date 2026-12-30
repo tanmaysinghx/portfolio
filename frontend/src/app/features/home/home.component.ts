@@ -5,6 +5,7 @@ import { HeroSectionComponent } from './components/hero-section/hero-section.com
 import { ExperienceComponent } from './components/experience/experience.component';
 import { OpenSourceComponent } from './components/open-source/open-source.component';
 import { StackComponent } from './components/stack/stack.component';
+import { WritingComponent } from './components/writing/writing.component';
 
 @Component({
   selector: 'app-home',
@@ -14,7 +15,8 @@ import { StackComponent } from './components/stack/stack.component';
     HeroSectionComponent,
     ExperienceComponent,
     OpenSourceComponent,
-    StackComponent
+    StackComponent,
+    WritingComponent
   ],
   template: `
     <main class="w-full">
@@ -22,6 +24,7 @@ import { StackComponent } from './components/stack/stack.component';
       <app-experience [work]="work()"></app-experience>
       <app-open-source [oss]="openSource()"></app-open-source>
       <app-stack [stack]="stack()"></app-stack>
+      <app-writing></app-writing>
     </main>
   `
 })

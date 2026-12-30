@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
-import { BlogService, isFeatured } from './blog.service';
+import { BlogService, isFeatured, isNew } from './blog.service';
 
 describe('Blog reactions', () => {
   let service: BlogService;
@@ -30,6 +30,21 @@ describe('Blog reactions', () => {
       http.expectOne('/api/stats').flush(response); await assertion;
       expect(service.hasLiked('example')).toBe(false);
     }
+  });
+});
+
+describe('New posts', () => {
+  it('are new for 2 days from their date', () => {
+    const post = { date: '2026-12-01' };
+    const published = Date.parse(post.date);
+    expect(isNew(post, published)).toBe(true);
+    expect(isNew(post, published + 2 * 86_400_000 - 1)).toBe(true);
+    expect(isNew(post, published + 2 * 86_400_000)).toBe(false);
+  });
+  it('count from the exact publish time when it is known', () => {
+    const post = { date: '2026-12-01', publishedAt: '2026-12-01T17:00:00.000Z' };
+    expect(isNew(post, Date.parse('2026-12-03T16:59:59Z'))).toBe(true);
+    expect(isNew(post, Date.parse('2026-12-03T17:00:00Z'))).toBe(false);
   });
 });
 

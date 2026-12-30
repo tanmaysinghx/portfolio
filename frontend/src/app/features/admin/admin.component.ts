@@ -7,15 +7,16 @@ import { AdminApiService, AdminOverview, duration, message } from './admin-api.s
 import { AdminArticlesComponent } from './admin-articles.component';
 import { AdminChartComponent } from './admin-chart.component';
 import { AdminDatabaseComponent } from './admin-database.component';
+import { AdminPostsComponent } from './admin-posts.component';
 import { AdminResumeComponent } from './admin-resume.component';
 import { AdminVisitorsComponent } from './admin-visitors.component';
 
-const TABS = ['Overview', 'Articles', 'Visitors', 'Résumé', 'Database'] as const;
+const TABS = ['Overview', 'Posts', 'Articles', 'Visitors', 'Résumé', 'Database'] as const;
 type Tab = (typeof TABS)[number];
 
 @Component({
   selector: 'app-admin',
-  imports: [DatePipe, FormsModule, AdminArticlesComponent, AdminChartComponent, AdminDatabaseComponent, AdminResumeComponent, AdminVisitorsComponent],
+  imports: [DatePipe, FormsModule, AdminArticlesComponent, AdminChartComponent, AdminDatabaseComponent, AdminPostsComponent, AdminResumeComponent, AdminVisitorsComponent],
   templateUrl: './admin.component.html', styleUrl: './admin.component.scss'
 })
 export class AdminComponent implements OnInit, OnDestroy {

@@ -21,7 +21,7 @@
   // Text keeps a comfortable measure; figures, tables, code and charts use the full column.
   max-width: 800px;
   font-size: 16px;
-  line-height: 1.85;
+  line-height: 1.75;
   color: #2c2824;
   overflow-wrap: break-word;
 
@@ -59,7 +59,7 @@
     font-size: clamp(23px, 2.3vw, 28px);
     letter-spacing: var(--tracking-heading);
     line-height: 1.3;
-    margin: 64px 0 24px;
+    margin: 52px 0 18px;
     padding-top: 28px;
     border-top: 1px solid var(--hair);
   }
@@ -407,29 +407,31 @@
 
 
 // The contents rail only appears when there is room for the full reading column.
-.article-shell { max-width: 1180px; }
-.post-header { padding-top: 32px; padding-bottom: 44px; }
+// Same width as the header and every other page, so the edges line up.
+.article-shell { max-width: var(--container-max); }
+.post-header { padding-top: 20px; padding-bottom: 40px; }
 .post-heading { max-width: 920px; }
-.post-back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  margin-bottom: 24px;
-  color: var(--muted);
-  text-decoration: none;
-  font-size: 13px;
-  &:hover { color: var(--accent); }
+.post-crumbs {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 16px; color: var(--muted); font-size: 13px;
+  a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); text-decoration: none; white-space: pre; }
+  a:hover { color: var(--accent-ink); }
+}
+.post-new { padding: 2px 7px; border-radius: 3px; background: var(--accent); color: var(--bg); font: 500 11px/1.5 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; }
+// The cover only shows when there is room beside the title; the list already shows it on phones.
+.post-cover { display: none; }
+@media (min-width: 1024px) {
+  .post-header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: 56px; align-items: center; }
+  .post-cover { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: contain; border: 1px solid var(--hair); border-radius: 8px; background: var(--bg-2); }
 }
 .post-title {
   margin: 0;
-  font: 400 clamp(36px, 4.8vw, 60px)/1.12 var(--serif);
+  font: 400 clamp(34px, 4vw, 52px)/1.12 var(--serif);
   letter-spacing: -0.025em;
   text-wrap: pretty;
   overflow-wrap: break-word;
 }
-.post-description { margin: 22px 0 0; max-width: 740px; color: var(--muted); font-size: 18px; line-height: 1.75; }
-.post-byline { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 36px; max-width: 800px; margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--hair); }
+.post-description { margin: 16px 0 0; max-width: 700px; color: var(--muted); font-size: 17px; line-height: 1.65; }
+.post-byline { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 36px; max-width: 800px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--hair); }
 .post-author { display: inline-flex; align-items: center; gap: 12px; flex: none; color: var(--fg); font-size: 14px; font-weight: 500; text-decoration: none; }
 .post-author:hover { color: var(--accent-ink); }
 .post-author-mark { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--bg-2); color: var(--accent-ink); font: 28px/1 var(--serif); letter-spacing: -0.06em; }
@@ -442,12 +444,33 @@
   font: 12px/1.6 var(--sans);
   color: var(--muted);
 }
-.article-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 56px; }
-.article-main { width: 100%; max-width: 800px; min-width: 0; margin-inline: auto; }
-@media (min-width: 1280px) {
-  .article-layout.has-contents { grid-template-columns: minmax(0, 1fr) 220px; }
+.article-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 48px; }
+.article-main { width: 100%; max-width: 800px; min-width: 0; }
+.post-contents { display: none; }
+@media (min-width: 1100px) {
+  .article-layout.has-contents { grid-template-columns: minmax(0, 1fr) 260px; }
+  .post-contents { display: block; }
+  .post-mobile-toc { display: none; }
+  // The rail shows the time left, so the floating pill would repeat it.
+  .reading-left.has-rail { display: none; }
 }
-.post-mobile-contents { max-width: 800px; margin-inline: auto; padding: 12px 18px; border: 1px solid var(--hair); border-radius: 6px; }
+.post-rail {
+  position: sticky; top: 96px; max-height: calc(100dvh - 120px); overflow-y: auto; padding: 16px;
+  border: 1px solid var(--hair); border-radius: 8px; scrollbar-width: thin; scrollbar-color: var(--hair) transparent;
+}
+.post-rail-title { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 12px; font: 500 11px/1.5 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.post-rail-left { color: var(--accent-ink); white-space: nowrap; }
+.post-rail-actions {
+  display: flex; flex-wrap: wrap; gap: 5px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--hair);
+  button, a {
+    display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 7px; white-space: nowrap; border: 1px solid var(--hair-2); border-radius: 4px;
+    background: transparent; color: var(--fg); font: 500 12px/1 var(--sans); text-decoration: none; cursor: pointer; transition: border-color 0.15s, color 0.15s;
+    &:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-ink); }
+    &:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    &[aria-pressed='true'] { border-color: var(--accent); color: var(--accent-ink); cursor: default; }
+  }
+}
+.post-mobile-contents { max-width: 800px; padding: 12px 18px; border: 1px solid var(--hair); border-radius: 6px; }
 .post-mobile-contents summary { padding: 8px 0; color: var(--fg); font-size: 14px; font-weight: 500; cursor: pointer; }
 .post-mobile-contents summary span { margin-left: 12px; color: var(--muted); font-size: 12px; font-weight: 400; }
 .post-mobile-contents a[aria-current='location'] { color: var(--accent-ink); }
@@ -458,18 +481,19 @@
 .post-loading-lines span:last-child { width: 65%; }
 
 // Tags under the post metadata, linking back to the filtered list.
-.post-tags { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 20px; }
+.post-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .post-tag {
   display: inline-flex;
   align-items: center;
   min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--hair);
+  border-radius: 4px;
   font: 400 12px/1.5 var(--sans);
   color: var(--muted);
-  text-decoration: underline;
-  text-decoration-color: var(--hair-2);
-  text-underline-offset: 4px;
-  transition: color 0.15s;
-  &:hover { color: var(--accent-ink); text-decoration-color: var(--accent); }
+  text-decoration: none;
+  transition: color 0.15s, border-color 0.15s;
+  &:hover { color: var(--accent-ink); border-color: var(--accent); }
 }
 
 // "Keep reading": related posts by shared tags.
@@ -586,26 +610,25 @@
 .blog-prose .blog-reference { font-size: 12px; color: var(--muted); text-decoration-color: var(--hair-2); }
 .blog-prose table { line-height: 1.7; background: color-mix(in srgb, var(--bg-2) 25%, transparent); border-radius: 6px; }
 .blog-prose th, .blog-prose td { padding: 14px 16px; }
+// The table hugs its columns, so there is no empty strip beside a narrow one.
+.blog-prose table { width: fit-content; max-width: 100%; }
+// The summary list at the end stands out for people who skim.
+.blog-prose h2[id^='tl'] + ul { padding: 18px 22px 18px 38px; border-left: 3px solid var(--accent); border-radius: 0 6px 6px 0; background: color-mix(in srgb, var(--accent) 6%, transparent); }
 .blog-prose thead { background: var(--bg-2); }
 .blog-prose figure { margin-top: 40px; margin-bottom: 40px; }
 .blog-prose figcaption { font-family: var(--sans); font-size: 12px; line-height: 1.7; max-width: 560px; margin: 16px auto 0; }
-.blog-list-heading .container, app-blog-list section > .container { max-width: 1120px; }
-@media (max-width: 1279px) {
-  .article-shell { max-width: 880px; }
-  .blog-prose { max-width: none; }
-}
 @media (max-width: 1023px) {
   .related-posts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 639px) {
-  .post-header { padding-top: 28px; padding-bottom: 32px; }
-  .post-back-link { margin-bottom: 20px; }
+  .post-header { padding-top: 12px; padding-bottom: 28px; }
+  .post-crumbs { margin-bottom: 8px; }
   .post-description { font-size: 16px; line-height: 1.75; margin-top: 20px; }
   .post-byline { gap: 18px; }
   .post-metadata { width: 100%; }
   .post-tag { min-height: 36px; }
-  .blog-prose { font-size: 16px; line-height: 1.8; }
-  .blog-prose h2 { margin-top: 56px; padding-top: 28px; }
+  .blog-prose { font-size: 16px; line-height: 1.7; }
+  .blog-prose h2 { margin-top: 44px; padding-top: 24px; }
   .blog-prose h3 { font-size: 18px; margin-top: 36px; }
   // No hover on touch screens, so keep the section link faintly visible.
   .blog-prose .blog-anchor { opacity: 0.45; }

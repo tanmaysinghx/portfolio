@@ -89,6 +89,7 @@ Every push to `main` deploys the site and the API to Vercel.
    | Variable | Required | Value |
    | --- | --- | --- |
    | `DATABASE_URL` | yes | `postgresql://user:password@host/database?sslmode=require`, usually added in step 2 |
+   | `DEPLOY_HOOK_URL` | to publish from `/admin` | **Settings → Git → Deploy Hooks**: create one for the `main` branch and paste its URL here. Keep it secret |
    | `DATABASE_CA` | for Aiven | Contents of the `ca.pem` file Aiven gives you |
    | `SESSION_SECRET` | yes | Random, at least 32 characters |
    | `VISITOR_HASH_SALT` | yes | Random, at least 16 characters |

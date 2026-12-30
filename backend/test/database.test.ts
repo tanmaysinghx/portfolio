@@ -1,8 +1,11 @@
 // End-to-end against Postgres. Runs only when TEST_DATABASE_URL is set; rows use zz-test-* slugs and are deleted.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { after, before, describe, test } from 'node:test';
 import { AdminSessionService } from '../src/admin/admin-session.service.js';
+import { PostsService } from '../src/blog/posts.service.js';
 import { DatabaseService } from '../src/database/database.service.js';
 import { ADMIN_TOKEN, startApp, testConfig } from './support.js';
 
@@ -25,6 +28,7 @@ describe('with a database', { skip: url ? false : 'TEST_DATABASE_URL is not set'
     const slug = `zz-test-%-${suffix}`;
     await db.execute('DELETE FROM blog_post_events WHERE slug LIKE $1', [slug]);
     await db.execute('DELETE FROM blog_comments WHERE slug LIKE $1', [slug]);
+    await db.execute('DELETE FROM blog_posts WHERE slug LIKE $1', [slug]);
     await db.execute('DELETE FROM site_page_views WHERE path LIKE $1', [`/blog/${slug}`]);
     await db.execute('DELETE FROM site_engagement WHERE path LIKE $1', [`/blog/${slug}`]);
     await api.app.close();
@@ -115,6 +119,52 @@ describe('with a database', { skip: url ? false : 'TEST_DATABASE_URL is not set'
     assert.equal(n, 1);
   });
 
+  test('posts wait for the dashboard, keep their publish date, and start a deploy', async () => {
+    let deploys = 0, hookStatus = 201;
+    const hook = createServer((request, response) => { if (request.method === 'POST') deploys++; response.writeHead(hookStatus).end(); });
+    await new Promise<void>(resolve => hook.listen(0, '127.0.0.1', resolve));
+    const app = await startApp({ ...testConfig(url), deployHookUrl: `http://127.0.0.1:${(hook.address() as AddressInfo).port}` });
+    try {
+      const posts = app.app.get(PostsService);
+      const [dated, held] = [slugFor('dated'), slugFor('held')];
+      const repo = [dated, held].map(slug => ({ slug, title: slug, description: 'About', readingMinutes: 4 }));
+      const sync = async (items: object[]) => (await posts.sync(items as any)).filter(p => p.slug.endsWith(suffix)).map(p => [p.slug, p.publishedAt.toISOString()]);
+      const old = [dated, '2026-09-12T00:00:00.000Z'];
+      assert.deepEqual(await sync([{ ...repo[0], date: '2026-09-12' }, repo[1]]), [old]);
+
+      const admin = { cookie: `portfolio_admin=${app.app.get(AdminSessionService).issue(Math.floor(Date.now() / 1000) + 60)}` };
+      const change = (slug: string, body: object) => app.post(`/api/admin/posts/${slug}`, body, admin);
+      const find = async (slug: string) => (await app.get('/api/admin/posts', admin)).data.posts.find((p: any) => p.slug === slug);
+      assert.deepEqual(await find(held), { ...repo[1], live: false, publishedAt: null });
+
+      const { data } = await change(held, { action: 'publish' });
+      assert.equal(data.deploy, 'started');
+      assert.ok(Math.abs(Date.parse(data.post.publishedAt) - Date.now()) < 60_000);
+      // Publishing twice, and later builds with edited text or a different date, leave the publish date alone.
+      assert.equal((await change(held, { action: 'publish' })).data.post.publishedAt, data.post.publishedAt);
+      assert.equal((await sync([{ ...repo[0], date: '2020-01-01' }, { ...repo[1], title: 'Edited', date: '2020-01-01' }])).length, 2);
+      assert.deepEqual([(await find(held)).title, (await find(held)).publishedAt], ['Edited', data.post.publishedAt]);
+
+      await change(dated, { action: 'unpublish' });
+      assert.deepEqual((await sync(repo)).map(([slug]) => slug), [held]);
+      assert.equal((await change(dated, { action: 'publish', keepDate: true })).data.post.publishedAt, old[1]);
+      await change(dated, { action: 'unpublish' });
+      assert.notEqual((await change(dated, { action: 'publish' })).data.post.publishedAt, old[1]);
+      assert.equal(deploys, 6);
+
+      hookStatus = 500;
+      assert.deepEqual((await app.post('/api/admin/deploy', {}, admin)).data, { deploy: 'failed' });
+      assert.equal((await api.post('/api/admin/deploy', {}, admin)).data.deploy, 'off');
+      assert.equal((await change(held, { action: 'delete' })).status, 400);
+      assert.equal((await change(slugFor('missing'), { action: 'publish' })).status, 404);
+      assert.equal((await app.get('/api/admin/posts')).status, 401);
+      assert.equal((await app.post(`/api/admin/posts/${held}`, { action: 'unpublish' })).status, 401);
+      // A post whose folder is gone can't be live.
+      assert.deepEqual((await sync([repo[0]])).map(([slug]) => slug), [dated]);
+      assert.equal(await find(held), undefined);
+    } finally { await app.app.close(); hook.close(); }
+  });
+
   test('the dashboard shows who read what, from where, and can clean up', async () => {
     const slug = slugFor('visitors');
     const path = `/blog/${slug}`;
@@ -153,7 +203,7 @@ describe('with a database', { skip: url ? false : 'TEST_DATABASE_URL is not set'
     assert.equal((await api.send('DELETE', `/api/admin/resume/contacts/${saved.id}`, undefined, admin)).status, 404);
 
     const database = (await api.get('/api/admin/database', admin)).data;
-    assert.ok(database.bytes > 0 && database.tables.length === 8);
+    assert.ok(database.bytes > 0 && database.tables.length === 9);
 
     // Age this test's rows, so the cleanups below can't touch anything recent.
     const old = new Date(Date.now() - 4000 * 86_400_000);

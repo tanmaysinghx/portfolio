@@ -201,6 +201,8 @@ export interface BlogPostMeta {
   title: string;
   description: string;
   date: string;
+  /** Exact publish time, set in production builds. `date` is its day in India. */
+  publishedAt?: string;
   updated?: string;
   tags: string[];
   cover?: string;

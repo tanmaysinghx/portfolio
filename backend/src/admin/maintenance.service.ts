@@ -19,6 +19,7 @@ const TABLES: { name: string; time: string }[] = [
   { name: 'isps', time: 'created_at' },
   { name: 'blog_post_events', time: 'created_at' },
   { name: 'blog_comments', time: 'created_at' },
+  { name: 'blog_posts', time: 'created_at' },
   { name: 'resume_downloads', time: 'created_at' },
   { name: 'resume_contacts', time: 'created_at' }
 ];

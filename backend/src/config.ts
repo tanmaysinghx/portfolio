@@ -16,6 +16,8 @@ export interface Config {
   /** Mixed into visitor ids before hashing, so the database alone can't link rows to cookies. */
   visitorHashSalt: string;
   moderation: Moderation;
+  /** Vercel deploy hook. Publishing in /admin calls it to rebuild the site. */
+  deployHookUrl?: string;
 }
 
 /** Injection token for Config. */
@@ -37,6 +39,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const adminPasswordHash = env['ADMIN_PASSWORD_HASH']?.trim() || undefined;
   if (adminPasswordHash && !/^[0-9a-f]{32}:[0-9a-f]{128}$/.test(adminPasswordHash)) throw new Error('ADMIN_PASSWORD_HASH is not valid; run npm run admin-password');
 
+  const deployHookUrl = env['DEPLOY_HOOK_URL']?.trim() || undefined;
+  if (deployHookUrl && !deployHookUrl.startsWith('https://api.vercel.com/')) throw new Error('DEPLOY_HOOK_URL must be a Vercel deploy hook');
+
   return {
     databaseUrl,
     databaseCa: env['DATABASE_CA']?.replace(/\\n/g, '\n').trim() || undefined, // accepts one-line PEMs with \n
@@ -45,7 +50,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     adminPasswordHash,
     adminToken: env['ADMIN_TOKEN'] ? secret(env, 'ADMIN_TOKEN', 32) : undefined,
     visitorHashSalt: secret(env, 'VISITOR_HASH_SALT', 16),
-    moderation
+    moderation,
+    deployHookUrl
   };
 }
 

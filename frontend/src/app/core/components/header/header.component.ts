@@ -1,4 +1,6 @@
 import { Component, inject, signal, HostListener, OnDestroy } from '@angular/core';
+import { NavigationEnd, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { PortfolioDataService } from '../../services/portfolio-data.service';
 import { SearchService } from '../../services/search.service';
@@ -28,8 +30,9 @@ import { SearchService } from '../../services/search.service';
           <a
             *ngFor="let link of navigation()?.navLinks"
             [href]="link.href"
-            class="relative text-sm tracking-[-0.005em] px-3 py-1.5 text-muted hover:text-accent font-normal transition-colors no-underline whitespace-nowrap"
-            >
+            class="relative text-sm tracking-[-0.005em] px-3 py-1.5 hover:text-accent font-normal transition-colors no-underline whitespace-nowrap"
+            [ngClass]="activeHref() === link.href ? 'nav-current text-fg' : 'text-muted'"
+            [attr.aria-current]="activeHref() === link.href ? (link.href.startsWith('#') ? 'location' : 'page') : null">
             {{ link.label }}
           </a>
         </nav>
@@ -115,10 +118,35 @@ export class HeaderComponent implements OnDestroy {
   readonly navigation = this.dataService.navigation;
   readonly isScrolled = signal<boolean>(false);
   readonly isMobileOpen = signal<boolean>(false);
+  /** The nav link for the section (home page) or area (blog) being viewed. */
+  readonly activeHref = signal<string>('');
+
+  constructor() {
+    inject(Router).events.pipe(takeUntilDestroyed()).subscribe(event => {
+      if (event instanceof NavigationEnd) this.updateActive();
+    });
+  }
 
   @HostListener('window:scroll')
   onWindowScroll(): void {
     this.isScrolled.set(window.scrollY > 20);
+    this.updateActive();
+  }
+
+  private updateActive(): void {
+    const path = window.location.pathname;
+    if (path !== '/') {
+      this.activeHref.set(path === '/blog' || path.startsWith('/blog/') ? '/blog' : '');
+      return;
+    }
+    // The last section whose top has passed under the header; the footer is too short to reach it.
+    const atEnd = window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    let active = '';
+    for (const [id, href] of [['work', '#work'], ['open-source', '#open-source'], ['stack', '#stack'], ['writing', '/blog'], ['contact', '#contact']]) {
+      const top = document.getElementById(id)?.getBoundingClientRect().top;
+      if (top !== undefined && (top <= 140 || (atEnd && id === 'contact'))) active = href;
+    }
+    this.activeHref.set(active);
   }
 
   @HostListener('document:keydown.escape')

@@ -13,6 +13,9 @@ export interface VisitorPage { visitors: Visitor[]; total: number; page: number;
 export interface ResumeContact { id: string; name: string; email: string; company: string; message: string; createdAt: string }
 export interface ResumeReport { downloads: number; people: number; sources: { source: string; downloads: number }[]; contacts: ResumeContact[] }
 export interface DatabaseReport { bytes: number; tables: { name: string; rows: number; bytes: number; oldest: string | null }[] }
+export interface ManagedPost { slug: string; title: string; description: string; readingMinutes: number; live: boolean; publishedAt: string | null }
+/** `off`: the site has no deploy hook, so it can't rebuild itself. */
+export type DeployResult = 'started' | 'failed' | 'off';
 export interface CleanupResult { target: string; olderThanDays: number; rows: number; deleted: boolean }
 
 /** Calls /api/admin with the session cookie. A 401 sends the page back to the sign-in form. */

@@ -113,7 +113,6 @@ import { HairlineArtDirective } from '../../../../shared/directives/hairline-art
           <figcaption class="portrait-caption">
             <span class="status-dot"></span>
             <span>{{ hero?.status }}</span>
-            <span class="portrait-caption-arrow" aria-hidden="true">↗</span>
           </figcaption>
         </figure>
 

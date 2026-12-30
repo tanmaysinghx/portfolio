@@ -33,6 +33,7 @@
             </section>
           </div>
         }
+        @case ('Posts') { <app-admin-posts /> }
         @case ('Articles') { <app-admin-articles [posts]="stats.posts" [threshold]="stats.readerThresholdSeconds" (readers)="showReaders($event)" /> }
         @case ('Visitors') { <app-admin-visitors [(slug)]="readersOf" /> }
         @case ('Résumé') { <app-admin-resume /> }

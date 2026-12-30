@@ -1,6 +1,6 @@
 # Writing a blog post
 
-Posts are Markdown files in git. Push to `main` and Vercel rebuilds the site.
+Posts are Markdown files in git. Push them to `main` whenever they're ready, then choose when each goes live in `/admin` → **Posts**.
 
 ```
 public/posts/
@@ -16,16 +16,18 @@ public/posts/
 ---
 title: Moving AIG's quote flow off JSF
 description: One or two sentences for the blog list, search and link previews.
-date: 2026-11-02
+date: 2026-11-02           # leave out to publish from /admin; with a date, a new post is live as soon as you push
 updated: 2026-11-10        # optional
 tags: [angular, migration] # lowercase-with-dashes; each tag is a page at /blog/topic/<tag>
 cover: cover.webp          # optional; relative to the post folder or an absolute /path
 ogImage: cover.png         # optional; link-preview image (PNG/JPG; SVG covers fall back to a same-named .png)
 coverAlt: Old JSF screen next to the new Angular one
-featured: true             # optional; pins and tints the post on /blog for 20 days after `date`, then it sorts normally
+featured: true             # optional; pins and tints the post on /blog for 20 days after publishing, then it sorts normally
 draft: true                # optional; visible in `npm start`, never deployed
 ---
 ```
+
+Posts also get a "New" badge on /blog for 2 days after publishing, with nothing to set.
 
 ## 2. What you can put in the body
 
@@ -48,8 +50,19 @@ draft: true                # optional; visible in `npm start`, never deployed
 npm start                      # http://localhost:4200/blog, drafts included
 git add public/posts/my-new-post
 git commit -m "post: my new post"
-git push                       # Vercel builds and publishes
+git push                       # the post appears in /admin → Posts, not on the blog
 ```
+
+Then open `/admin` → **Posts** and press **Publish**. That dates the post now and rebuilds the site, which usually
+takes a few minutes. **Take down** removes it again; afterwards **Put back** restores it with its old date and
+**Publish as new** gives it a new one.
+
+- The database decides what's live in production. After a post's first push, its frontmatter `date` is ignored there.
+- Unpublished posts are left out of the deployed site, and links to them from live posts become plain text.
+  They are still readable on GitHub if the repository is public.
+- Local and CI builds don't use the database: they include posts that have a `date`. `npm start` shows everything.
+- Rebuilding needs `DEPLOY_HOOK_URL` in Vercel (Settings → Git → Deploy Hooks, branch `main`). Without it, changes
+  are saved and show after the next push.
 
 ## Topics
 

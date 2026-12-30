@@ -30,7 +30,7 @@ Use a disposable database for the Postgres tests. They write rows under `zz-test
 src/vercel.ts      Entry point on Vercel
 src/main.ts        Entry point for local development
 src/config.ts      Reads and checks environment variables
-src/blog/          Views, likes, shares, comments
+src/blog/          Views, likes, shares, comments, and which posts are live
 src/site/          Page views, reading time, visitor networks, insights
 src/resume/        Résumé downloads and the optional contact form
 src/admin/         Dashboard sign-in and data, cleanup, comment moderation
@@ -49,6 +49,7 @@ Controllers handle HTTP. All SQL is in the `*.service.ts` files.
 | `SESSION_SECRET` | yes | At least 32 characters. Signs `/admin` dashboard sessions. |
 | `ADMIN_PASSWORD_HASH` | strongly advised | The `/admin` password as `salt:hash`; `npm run admin-password` makes one. Without it, the old hash in this public repo still works. |
 | `VISITOR_HASH_SALT` | yes | At least 16 characters. Visitor ids are stored as `sha256(salt:id)`. Changing it makes every past visitor look new. |
+| `DEPLOY_HOOK_URL` | for publishing | A Vercel deploy hook for `main`. Publishing in `/admin` calls it to rebuild the site. Secret. |
 | `ADMIN_TOKEN` | no | At least 32 characters. Enables comment moderation. |
 | `COMMENT_MODERATION` | no | `links` (default: hold comments containing links), `all` or `off`. |
 | `DB_MAX_CONNECTIONS` | no | Connections per function instance, default `3`. Use `1` on plans that allow few connections. |
@@ -95,6 +96,9 @@ This is what each endpoint puts in `data`:
 | `GET /api/admin/visitors?page=&slug=` | | Visitors with IP address, location, provider and time per page |
 | `GET /api/admin/resume` | | Download counts and form details |
 | `DELETE /api/admin/resume/contacts/<id>` | | `{ id, deleted: true }` |
+| `GET /api/admin/posts` | | Every post in git, with `live` and `publishedAt` |
+| `POST /api/admin/posts/<slug>` | `{ action: "publish" \| "unpublish", keepDate? }` | `{ post, deploy: "started" \| "failed" \| "off" }` |
+| `POST /api/admin/deploy` | | `{ deploy }`; rebuilds the site |
 | `GET /api/admin/database` | | Database size, and rows per table |
 | `POST /api/admin/cleanup` | `{ target: "ips" \| "activity" \| "rejected-comments", olderThanDays, confirm? }` | `{ rows, deleted }`; only counts unless `confirm` is `true` |
 | `GET /api/health` | | `{ status: "ok" }` when Postgres answers and migrations have run, otherwise `503` |

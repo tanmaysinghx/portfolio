@@ -1,6 +1,11 @@
 // Scans public/posts/<slug>/index.md and writes public/posts/index.json,
 // the manifest the blog list, search and post pages read at runtime.
 // Also writes public/posts/search.json, the full text of every post, fetched only when a reader searches.
+//
+// Which posts are included:
+//   Vercel production  the ones published in /admin (see backend/src/blog/posts.service.ts), dated when they were published
+//   other builds       the ones with a date in their frontmatter
+//   --drafts           all of them
 // Runs automatically before `npm start` (with --drafts) and `npm run build` (so on every Vercel deploy).
 import { readdir, readFile, writeFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -9,6 +14,10 @@ import { loadRenderer } from './load-renderer.mjs';
 const BLOG_DIR = join(import.meta.dirname, '..', 'public', 'posts');
 const WORDS_PER_MINUTE = 220;
 const includeDrafts = process.argv.includes('--drafts');
+const usesDatabase = process.env.VERCEL_ENV === 'production' && !includeDrafts;
+
+/** The calendar day in India, as YYYY-MM-DD. */
+const dayInIndia = time => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(time);
 
 /** Parses the small YAML subset used in post frontmatter: `key: value` and `key: [a, b]`. */
 function parseFrontmatter(source) {
@@ -79,7 +88,7 @@ async function main() {
   const renderMarkdown = await loadRenderer();
   const search = [];
   const entries = await readdir(BLOG_DIR, { withFileTypes: true }).catch(() => []);
-  const posts = [];
+  let posts = [];
 
   for (const entry of entries) {
     if (!entry.isDirectory() || entry.name.startsWith('_')) continue;
@@ -88,10 +97,12 @@ async function main() {
 
     const { data, body } = parseFrontmatter(await readFile(file, 'utf8'));
     if (data.draft && !includeDrafts) continue;
-    if (!data.title || !data.date) {
-      console.warn(`[blog] skipping ${entry.name}: frontmatter needs "title" and "date"`);
+    if (!data.title) {
+      console.warn(`[blog] skipping ${entry.name}: frontmatter needs "title"`);
       continue;
     }
+    if (data.date && !/^\d{4}-\d{2}-\d{2}$/.test(data.date)) throw new Error(`[blog] ${entry.name}: date must look like 2026-11-02`);
+    if (!data.date && !includeDrafts && !usesDatabase) continue;
 
     const badTag = (data.tags ?? []).find(tag => !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(tag));
     if (badTag) throw new Error(`[blog] ${entry.name}: tag "${badTag}" must be lowercase words joined by dashes, because it becomes a URL`);
@@ -114,9 +125,26 @@ async function main() {
     });
   }
 
-  posts.sort((a, b) => b.date.localeCompare(a.date));
+  if (usesDatabase) {
+    // Built just before this by the root build command. If it fails, so does the build, and the current site stays up.
+    const { syncPosts } = await import('../../backend/dist/src/blog/sync-posts.js');
+    const live = new Map((await syncPosts(posts)).map(post => [post.slug, new Date(post.publishedAt)]));
+    console.log(`[blog] ${live.size} of ${posts.length} post(s) are published`);
+    posts = posts.filter(post => live.has(post.slug));
+    for (const post of posts) {
+      post.publishedAt = live.get(post.slug).toISOString();
+      post.date = dayInIndia(live.get(post.slug));
+    }
+  } else {
+    for (const post of posts) post.date ??= dayInIndia(new Date());
+  }
+  for (const post of posts) if (post.updated <= post.date) delete post.updated;
+
+  const time = post => post.publishedAt ?? post.date;
+  posts.sort((a, b) => time(b).localeCompare(time(a)));
+  const included = new Set(posts.map(post => post.slug));
   await writeFile(join(BLOG_DIR, 'index.json'), JSON.stringify(posts, null, 2) + '\n');
-  await writeFile(join(BLOG_DIR, 'search.json'), JSON.stringify(search) + '\n');
+  await writeFile(join(BLOG_DIR, 'search.json'), JSON.stringify(search.filter(post => included.has(post.slug))) + '\n');
   console.log(`[blog] indexed ${posts.length} post(s)`);
 }
 

@@ -2,7 +2,7 @@
 // empty index.html. This writes static HTML for the home page, /blog, each topic and each post (real <title>, description,
 // canonical, Open Graph, JSON-LD and the full article text) plus sitemap.xml, robots.txt and rss.xml,
 // so search engines and link previews see the content without running JavaScript.
-import { mkdir, readFile, writeFile, access } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile, access } from 'node:fs/promises';
 import { join } from 'node:path';
 import { loadRenderer, loadTopics } from './load-renderer.mjs';
 
@@ -199,9 +199,30 @@ async function writeTopics(template, posts, topics, promoted) {
   }
 }
 
+/** `ng build` copies every post folder. Removes the ones not in this build, and unlinks mentions of them. */
+async function removeUnpublished(posts) {
+  const live = new Set(posts.map(post => post.slug));
+  const held = [];
+  for (const entry of await readdir(join(DIST, 'posts'), { withFileTypes: true })) {
+    if (!entry.isDirectory() || live.has(entry.name) || !(await exists(join(DIST, 'posts', entry.name, 'index.md')))) continue;
+    held.push(entry.name);
+    await rm(join(DIST, 'posts', entry.name), { recursive: true });
+  }
+  if (!held.length) return;
+  const link = new RegExp(`\\[([^\\]]*)\\]\\(/blog/(?:${held.join('|')})(?:#[^)\\s]*)?\\)`, 'g');
+  for (const slug of live) {
+    const file = join(DIST, 'posts', slug, 'index.md');
+    const source = await readFile(file, 'utf8');
+    const text = source.replace(link, '$1');
+    if (text !== source) await writeFile(file, text);
+  }
+  console.log(`[seo] left out ${held.length} unpublished post(s)`);
+}
+
 async function main() {
   const template = await readFile(join(DIST, 'index.html'), 'utf8');
   const posts = JSON.parse(await readFile(join(DIST, 'posts', 'index.json'), 'utf8'));
+  await removeUnpublished(posts);
   const renderMarkdown = await loadRenderer();
   const { listTopics, topicName, MIN_POSTS_TO_PROMOTE } = await loadTopics();
   await mkdir(join(DIST, 'blog'), { recursive: true });

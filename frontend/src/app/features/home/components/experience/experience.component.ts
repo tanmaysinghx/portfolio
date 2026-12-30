@@ -35,7 +35,7 @@ import { WorkConfig } from '../../../../core/models/portfolio.model';
               </p>
             </header>
 
-            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-6">
+            <div class="flex flex-col sm:flex-row md:flex-col lg:flex-row items-start lg:items-center gap-2 sm:gap-6 md:gap-2 lg:gap-6">
               <strong class="text-accent text-[clamp(38px,4.4vw,58px)] font-normal leading-tight tracking-[-0.025em] whitespace-nowrap">
                 {{ role.metric }}
               </strong>
@@ -85,7 +85,7 @@ import { WorkConfig } from '../../../../core/models/portfolio.model';
           <ol class="m-0 p-0 list-none grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 divide-y sm:divide-y-0 divide-hair">
             <li
               *ngFor="let m of work?.migrations; let i = index"
-              class="group px-5 md:px-6 py-5 flex flex-col gap-2 lg:border-l first:border-l-0 border-hair hover:bg-accent-wash transition-colors">
+              class="migration group px-5 md:px-6 py-5 flex flex-col gap-2 lg:border-l first:border-l-0 border-hair hover:bg-accent-wash transition-colors">
               <span class="font-mono text-[10px] tracking-[0.08em] uppercase text-muted">0{{ i + 1 }} · {{ m.note }}</span>
               <span class="text-muted line-through decoration-hair-2 text-[15px]">{{ m.from }}</span>
               <span class="text-fg text-[clamp(20px,1.9vw,24px)] font-medium tracking-[-0.02em] leading-tight">

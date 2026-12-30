@@ -4,9 +4,11 @@ import { AdminController } from './admin/admin.controller.js';
 import { AdminSessionService } from './admin/admin-session.service.js';
 import { MaintenanceService } from './admin/maintenance.service.js';
 import { ModerationController } from './admin/moderation.controller.js';
+import { PostsController } from './admin/posts.controller.js';
 import { VisitorsService } from './admin/visitors.service.js';
 import { CommentsController } from './blog/comments.controller.js';
 import { CommentsService } from './blog/comments.service.js';
+import { PostsService } from './blog/posts.service.js';
 import { StatsController } from './blog/stats.controller.js';
 import { StatsService } from './blog/stats.service.js';
 import { ApiErrorFilter } from './common/api-error.filter.js';
@@ -28,13 +30,13 @@ export class AppModule {
   static with(config: Config): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, StatsController, CommentsController, SiteController, ResumeController, AdminController, ModerationController],
+      controllers: [HealthController, StatsController, CommentsController, SiteController, ResumeController, AdminController, PostsController, ModerationController],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: APP_FILTER, useClass: ApiErrorFilter },
         { provide: APP_GUARD, useClass: WriteGuard },
         { provide: APP_INTERCEPTOR, useClass: ApiResponseInterceptor },
-        DatabaseService, VisitorService, StatsService, CommentsService, TrackingService, NetworkService, InsightsService, ResumeService,
+        DatabaseService, VisitorService, StatsService, CommentsService, PostsService, TrackingService, NetworkService, InsightsService, ResumeService,
         AdminSessionService, VisitorsService, MaintenanceService
       ]
     };

@@ -10,9 +10,16 @@ const BACKOFF_MS = 30_000;
 /** A post stops being featured this many days after its date. */
 export const FEATURED_DAYS = 20;
 
+/** A post carries the "New" badge for this many days after its date. */
+export const NEW_DAYS = 2;
+
+export function isNew(post: Pick<BlogPostMeta, 'date' | 'publishedAt'>, now = Date.now()): boolean {
+  return now - Date.parse(post.publishedAt ?? post.date) < NEW_DAYS * 86_400_000;
+}
+
 /** Whether a post marked `featured: true` is still recent enough to be pinned. */
-export function isFeatured(post: Pick<BlogPostMeta, 'featured' | 'date'>, now = Date.now()): boolean {
-  return !!post.featured && now - Date.parse(post.date) <= FEATURED_DAYS * 86_400_000;
+export function isFeatured(post: Pick<BlogPostMeta, 'featured' | 'date' | 'publishedAt'>, now = Date.now()): boolean {
+  return !!post.featured && now - Date.parse(post.publishedAt ?? post.date) <= FEATURED_DAYS * 86_400_000;
 }
 
 /** Thrown instead of calling the API while it is known to be down. */

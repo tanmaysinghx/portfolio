@@ -44,7 +44,7 @@ export class AdminDatabaseComponent implements OnInit {
   readonly cleanups = CLEANUPS; readonly size = fileSize;
   readonly names: Record<string, string> = {
     site_page_views: 'Page views', site_engagement: 'Reading time', visitor_networks: 'IP addresses and locations', isps: 'Internet provider names',
-    blog_post_events: 'Article views, likes and shares', blog_comments: 'Comments', resume_downloads: 'Résumé downloads', resume_contacts: 'Résumé form details'
+    blog_post_events: 'Article views, likes and shares', blog_comments: 'Comments', blog_posts: 'Which posts are live', resume_downloads: 'Résumé downloads', resume_contacts: 'Résumé form details'
   };
   data = signal<DatabaseReport | null>(null); error = signal(''); done = signal(''); busy = signal(false);
   target = signal('ips'); days = signal(365); checked = signal<CleanupResult | null>(null);

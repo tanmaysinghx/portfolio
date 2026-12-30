@@ -15,7 +15,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
-import { BlogService } from '../../core/services/blog.service';
+import { BlogService, isNew } from '../../core/services/blog.service';
 import { AnalyticsService } from '../../core/services/analytics.service';
 import { ReadingProgressService, ReadingState } from '../../core/services/reading-progress.service';
 import { BlogStats, ShareChannel } from '../../core/models/portfolio.model';
@@ -23,6 +23,7 @@ import { TocEntry, renderMarkdown } from './markdown';
 import { highlightCode, renderCharts, renderDiagrams } from './enhance';
 import { mountSimulations } from './sims';
 import { BlogCommentsComponent } from './blog-comments.component';
+import { topicName } from './topics';
 import { DinoNotFoundComponent } from '../not-found/dino-not-found.component';
 
 const VIEWED_KEY = 'blog:viewed';
@@ -44,7 +45,11 @@ const HEADER_OFFSET = 88;
         <!-- Post header -->
         <header *ngIf="meta() as post" class="container article-shell post-header">
           <div class="post-heading">
-            <a routerLink="/blog" class="post-back-link"><span aria-hidden="true">←</span><span>Back to the blog</span></a>
+            <nav class="post-crumbs" aria-label="Breadcrumb">
+              <a routerLink="/blog"><span aria-hidden="true">← </span>Blog</a>
+              <ng-container *ngIf="post.tags[0] as tag"><span aria-hidden="true">/</span><a [routerLink]="['/blog/topic', tag]">{{ topicName(tag) }}</a></ng-container>
+              <span *ngIf="isNew(post)" class="post-new">New</span>
+            </nav>
             <h1 class="post-title">
               {{ post.title }}
             </h1>
@@ -63,12 +68,13 @@ const HEADER_OFFSET = 88;
               </div>
             </div>
             <div *ngIf="post.tags.length" class="post-tags" aria-label="Topics">
-              <a *ngFor="let tag of post.tags" [routerLink]="['/blog/topic', tag]" class="post-tag">{{ tag }}</a>
+              <a *ngFor="let tag of post.tags" [routerLink]="['/blog/topic', tag]" class="post-tag">{{ topicName(tag) }}</a>
             </div>
           </div>
+          <img *ngIf="post.cover" [src]="post.cover" [alt]="post.coverAlt" class="post-cover" />
         </header>
 
-        <div *ngIf="sectionToc().length > 1" class="container article-shell mb-10 xl:hidden">
+        <div *ngIf="sectionToc().length > 1" class="container article-shell post-mobile-toc mb-8">
           <details class="post-mobile-contents">
             <summary>In this article <span>{{ sectionToc().length }} sections</span></summary>
             <nav aria-label="Article contents" class="pt-3 max-h-[60dvh] overflow-y-auto">
@@ -131,22 +137,31 @@ const HEADER_OFFSET = 88;
             <app-blog-comments *ngIf="!loading()" [slug]="slug()" (countChange)="loadedComments.set($event)" />
           </div>
 
-          <aside *ngIf="sectionToc().length > 1" class="post-contents hidden xl:block" aria-label="In this article">
-            <nav class="sticky top-24 max-h-[calc(100dvh-120px)] overflow-y-auto pr-3">
-              <p class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted m-0 mb-5">In this article</p>
+          <aside *ngIf="sectionToc().length > 1" class="post-contents" aria-label="In this article">
+            <div class="post-rail">
+            <nav aria-label="Sections">
+              <p class="post-rail-title"><span>In this article</span><span class="post-rail-left">{{ progress() >= 0.98 ? 'Finished ✓' : minutesLeft() + ' min left' }}</span></p>
               <ol class="m-0 p-0 list-none border-l border-hair">
                 <li *ngFor="let entry of sectionToc()">
                   <a
                     [href]="'#' + entry.id"
                     (click)="scrollToHeading($event, entry.id)"
                     [attr.aria-current]="activeId() === entry.id ? 'location' : null"
-                    class="toc-section-link block py-2.5 text-[13px] leading-relaxed no-underline border-l -ml-px pl-4 transition-colors"
+                    class="toc-section-link block py-1.5 text-[13px] leading-normal no-underline border-l -ml-px pl-4 transition-colors"
                     [ngClass]="activeId() === entry.id ? 'text-accent border-accent' : 'text-muted border-transparent hover:text-fg'">
                     {{ entry.text }}
                   </a>
                 </li>
               </ol>
             </nav>
+            <div *ngIf="!loading()" class="post-rail-actions">
+              <button type="button" (click)="like()" [disabled]="liked() || liking()" [attr.aria-pressed]="liked()">
+                <span aria-hidden="true">{{ liked() ? '♥' : '♡' }}</span> {{ liked() ? 'Liked' : 'Like' }}
+              </button>
+              <button type="button" (click)="copyLink()">{{ copied() ? 'Copied ✓' : 'Copy link' }}</button>
+              <a href="#comments-heading" (click)="scrollToHeading($event, 'comments-heading')">Comments</a>
+            </div>
+            </div>
           </aside>
         </div>
 
@@ -185,7 +200,7 @@ const HEADER_OFFSET = 88;
       [attr.data-hidden]="!showBackToTop()" [attr.tabindex]="showBackToTop() ? 0 : -1"
       aria-label="Back to top">↑</button>
 
-    <p *ngIf="!notFound() && !loading() && meta()" class="reading-left" aria-hidden="true"
+    <p *ngIf="!notFound() && !loading() && meta()" class="reading-left" [class.has-rail]="sectionToc().length > 1" aria-hidden="true"
       [attr.data-hidden]="progress() < 0.02 || !!resume()" [attr.data-finished]="progress() >= 0.98">
       {{ progress() >= 0.98 ? 'Finished ✓' : minutesLeft() + ' min left' }}
     </p>
@@ -252,6 +267,8 @@ const HEADER_OFFSET = 88;
 export class BlogPostComponent {
   private route = inject(ActivatedRoute);
   private blog = inject(BlogService);
+  readonly isNew = isNew;
+  readonly topicName = topicName;
   private readonly analytics = inject(AnalyticsService);
   private reading = inject(ReadingProgressService);
   private title = inject(Title);

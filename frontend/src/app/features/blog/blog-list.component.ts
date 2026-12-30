@@ -3,13 +3,13 @@ import { CommonModule } from '@angular/common';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { BlogService } from '../../core/services/blog.service';
+import { BlogService, isNew } from '../../core/services/blog.service';
 import { ReadingProgressService } from '../../core/services/reading-progress.service';
 import { BlogPostMeta } from '../../core/models/portfolio.model';
 import { DinoNotFoundComponent } from '../not-found/dino-not-found.component';
 import { MIN_POSTS_TO_PROMOTE, listTopics } from './topics';
 
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 10;
 
 @Component({
   selector: 'app-blog-list',
@@ -18,23 +18,23 @@ const PAGE_SIZE = 8;
   template: `
     <app-dino-not-found *ngIf="notFound()" />
     <main *ngIf="!notFound()" class="w-full">
-      <section class="blog-list-heading pt-10 pb-8" aria-labelledby="blog-title">
+      <section class="blog-list-heading pt-8 pb-6" aria-labelledby="blog-title">
         <div *ngIf="activeTag()" class="container">
-          <p class="font-mono text-[11px] tracking-[0.08em] uppercase text-accent m-0 mb-4">
+          <p class="font-mono text-[11px] tracking-[0.08em] uppercase text-accent m-0 mb-3">
             <a routerLink="/blog" class="text-accent">Blog</a> / Topic
           </p>
-          <h1 id="blog-title" class="m-0 text-[clamp(38px,4.5vw,56px)] font-medium tracking-[-0.045em] leading-[1.08]">{{ topic()?.name }}</h1>
-          <p class="text-muted text-[16px] mt-4 mb-0 max-w-[620px] leading-relaxed">{{ topic()?.description }}</p>
+          <h1 id="blog-title" class="m-0 text-[clamp(34px,3.8vw,48px)] font-medium tracking-[-0.045em] leading-[1.08]">{{ topic()?.name }}</h1>
+          <p class="text-muted text-[16px] mt-3 mb-0 max-w-[620px] leading-relaxed">{{ topic()?.description }}</p>
         </div>
         <div *ngIf="!activeTag()" class="container">
-          <p class="font-mono text-[11px] tracking-[0.08em] uppercase text-accent m-0 mb-4">
+          <p class="font-mono text-[11px] tracking-[0.08em] uppercase text-accent m-0 mb-3">
             Blog · {{ blog.posts().length }} {{ blog.posts().length === 1 ? 'post' : 'posts' }}
           </p>
-          <h1 id="blog-title" class="m-0 text-[clamp(38px,4.5vw,56px)] font-medium tracking-[-0.045em] leading-[1.08]">
+          <h1 id="blog-title" class="m-0 text-[clamp(34px,3.8vw,48px)] font-medium tracking-[-0.045em] leading-[1.08]">
             Notes from the
             <span class="font-serif italic font-normal tracking-[-0.02em] heading-highlight">workbench.</span>
           </h1>
-          <p class="text-muted text-[16px] mt-4 mb-0 max-w-[620px] leading-relaxed">
+          <p class="text-muted text-[16px] mt-3 mb-0 max-w-[620px] leading-relaxed">
             Notes on Java, building software, and what I learn along the way.
           </p>
 
@@ -69,7 +69,7 @@ const PAGE_SIZE = 8;
             *ngIf="lead() as post"
             [routerLink]="['/blog', post.slug]"
             [class.is-featured]="post.featured"
-            class="featured-card group grid grid-cols-1 sm:grid-cols-[220px_minmax(0,1fr)] lg:grid-cols-[320px_minmax(0,1fr)] gap-8 lg:gap-10 items-center text-fg no-underline mb-8 pb-8 border-b border-hair">
+            class="featured-card group grid grid-cols-1 sm:grid-cols-[220px_minmax(0,1fr)] lg:grid-cols-[288px_minmax(0,1fr)] gap-6 lg:gap-9 items-center text-fg no-underline mb-8 pb-8 border-b border-hair">
             <div class="hidden sm:block aspect-[16/10] overflow-hidden bg-bg-2 border border-hair rounded-md">
               <img
                 *ngIf="post.cover; else coverFallback"
@@ -85,8 +85,9 @@ const PAGE_SIZE = 8;
             <div class="min-w-0">
               <p class="font-mono text-[11px] tracking-[0.08em] uppercase text-accent m-0 mb-3">
                 {{ post.featured ? 'Featured post' : 'Latest post' }} · {{ post.date | date: 'mediumDate' }}
+                <span *ngIf="isNew(post)" class="new-badge ml-2">New</span>
               </p>
-              <h2 class="font-serif font-normal text-[clamp(28px,3vw,38px)] leading-[1.15] m-0 group-hover:text-accent-ink transition-colors text-pretty">
+              <h2 class="font-serif font-normal text-[clamp(26px,2.6vw,34px)] leading-[1.15] m-0 group-hover:text-accent-ink transition-colors text-pretty">
                 {{ post.title }}
               </h2>
               <p class="text-muted text-[15px] leading-[1.7] mt-3 mb-0 max-w-[680px] line-clamp-2">{{ post.description }}</p>
@@ -100,9 +101,19 @@ const PAGE_SIZE = 8;
           <div class="blog-content">
             <div *ngIf="blog.posts().length" #listTop class="list-top min-w-0">
               <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 mb-5">
-                <h2 class="m-0 text-[24px] font-medium tracking-[-0.02em]">
-                  {{ query().trim() ? 'Results' : activeTag() ? 'Articles' : 'More articles' }}
-                </h2>
+                <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                  <h2 class="m-0 text-[24px] font-medium tracking-[-0.02em]">
+                    {{ query().trim() ? 'Results' : activeTag() ? 'Articles' : 'More articles' }}
+                  </h2>
+                  <p class="font-mono text-[11px] uppercase tracking-[0.06em] text-muted m-0" aria-live="polite">
+                    <ng-container *ngIf="filtering(); else pageInfo">
+                      {{ matches().length }} {{ matches().length === 1 ? 'post' : 'posts' }}<ng-container *ngIf="query().trim()"> for “{{ query().trim() }}”</ng-container><ng-container *ngIf="topic() as t"> in {{ t.name }}</ng-container>
+                    </ng-container>
+                    <ng-template #pageInfo>
+                      <ng-container *ngIf="pageCount() > 1">Page {{ page() }} of {{ pageCount() }}</ng-container>
+                    </ng-template>
+                  </p>
+                </div>
                 <div class="list-controls flex flex-col sm:flex-row gap-3">
                   <div class="search" role="search">
                     <svg aria-hidden="true" viewBox="0 0 20 20" class="search-icon"><circle cx="8.5" cy="8.5" r="5.5" /><path d="M13 13l4.5 4.5" /></svg>
@@ -129,15 +140,6 @@ const PAGE_SIZE = 8;
                 </div>
               </div>
 
-              <p class="font-mono text-[11px] uppercase tracking-[0.06em] text-muted m-0 mb-4" aria-live="polite">
-                <ng-container *ngIf="filtering(); else pageInfo">
-                  {{ matches().length }} {{ matches().length === 1 ? 'post' : 'posts' }}<ng-container *ngIf="query().trim()"> for “{{ query().trim() }}”</ng-container><ng-container *ngIf="topic() as t"> in {{ t.name }}</ng-container>
-                </ng-container>
-                <ng-template #pageInfo>
-                  <ng-container *ngIf="pageCount() > 1">Page {{ page() }} of {{ pageCount() }}</ng-container>
-                </ng-template>
-              </p>
-
               <div *ngIf="filtering() && !matches().length" class="border-t border-hair py-10">
                 <p class="m-0 text-[15px]">No posts match that.</p>
                 <button type="button" class="clear-btn inline-link mt-4" (click)="clearFilters()">Clear search and filters</button>
@@ -149,36 +151,34 @@ const PAGE_SIZE = 8;
                     [routerLink]="['/blog', post.slug]"
                     [fragment]="hits().get(post.slug)?.id || undefined"
                     [class.is-featured]="post.featured"
-                    class="article-row group grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_128px] gap-6 sm:gap-8 py-6 text-fg no-underline items-center">
+                    class="article-row group grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_120px] gap-6 py-4 text-fg no-underline items-center">
                     <div class="min-w-0">
-                      <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 mb-2 font-mono text-[11px] uppercase tracking-[0.04em] text-muted">
+                      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-1.5 font-mono text-[11px] uppercase tracking-[0.04em] text-muted">
                         <time [attr.datetime]="post.date">
                           {{ post.date | date: 'mediumDate' }}
                         </time>
                         <span aria-hidden="true">·</span>
                         <span>{{ post.readingMinutes }} min read</span>
-                        <span *ngIf="post.featured" class="text-accent">Featured</span>
+                        <span *ngIf="isNew(post)" class="new-badge">New</span>
+                        <span *ngIf="post.featured" class="featured-badge">Featured</span>
                         <ng-container *ngIf="readState(post.slug) as state">
                           <span *ngIf="state.finished; else partlyRead">✓ Read</span>
                           <ng-template #partlyRead>
                             <span>{{ percent(state.progress) }}% read</span>
                           </ng-template>
                         </ng-container>
+                        <span class="row-tags" [attr.title]="post.tags.join(', ')">{{ post.tags.slice(0, 2).join(' · ') }}</span>
                       </div>
-                      <h3 class="m-0 text-[20px] sm:text-[22px] font-medium tracking-[-0.02em] leading-[1.35] group-hover:text-accent-ink transition-colors text-pretty">
+                      <h3 class="m-0 text-[18px] sm:text-[19px] font-medium tracking-[-0.015em] leading-[1.35] group-hover:text-accent-ink transition-colors text-pretty">
                         {{ post.title }}
                       </h3>
-                      <p class="m-0 mt-2 text-muted text-[14px] leading-[1.7] max-w-[760px] line-clamp-2">{{ post.description }}</p>
+                      <p class="m-0 mt-1 text-muted text-[14px] leading-[1.6] line-clamp-2">{{ post.description }}</p>
                       <p *ngIf="hits().get(post.slug) as hit" class="search-hit">
                         <strong *ngIf="hit.heading">{{ hit.heading }}</strong>
                         <span><ng-container *ngFor="let part of hit.snippet"><mark *ngIf="part.hit; else plain">{{ part.text }}</mark><ng-template #plain>{{ part.text }}</ng-template></ng-container></span>
                       </p>
-                      <div class="flex flex-wrap items-center gap-3 mt-3 text-[12px] text-muted">
-                        <span *ngFor="let tag of post.tags | slice:0:2">{{ tag }}</span>
-                        <span *ngIf="post.tags.length > 2" [attr.title]="post.tags.slice(2).join(', ')" [attr.aria-label]="'Also tagged ' + post.tags.slice(2).join(', ')">+{{ post.tags.length - 2 }}</span>
-                      </div>
                     </div>
-                    <div class="hidden sm:block aspect-[4/3] overflow-hidden bg-bg-2 border border-hair rounded">
+                    <div class="hidden sm:block aspect-[16/10] overflow-hidden bg-bg-2 border border-hair rounded">
                       <img
                         *ngIf="post.cover"
                         [src]="post.cover"
@@ -213,48 +213,64 @@ const PAGE_SIZE = 8;
                 </button>
               </nav>
             </div>
-            <nav *ngIf="promotedTopics().length" class="min-w-0 pt-8 border-t border-hair" aria-labelledby="topics-title">
-              <h2 id="topics-title" class="m-0 mb-5 text-[24px] font-medium tracking-[-0.02em]">{{ activeTag() ? 'Other topics' : 'Browse by topic' }}</h2>
-              <ul class="topic-links flex flex-wrap gap-2.5 m-0 p-0 list-none">
+            <div *ngIf="promotedTopics().length || mostRead().length" class="blog-side min-w-0">
+            <nav *ngIf="promotedTopics().length" class="side-block" aria-labelledby="topics-title">
+              <h2 id="topics-title" class="m-0 mb-4 text-[18px] font-medium tracking-[-0.02em]">{{ activeTag() ? 'Other topics' : 'Browse by topic' }}</h2>
+              <ul class="topic-links flex flex-wrap gap-2 m-0 p-0 list-none">
                 <li *ngFor="let topic of promotedTopics()">
                   <a
                     [routerLink]="['/blog/topic', topic.tag]"
-                    class="inline-flex items-center gap-2 min-h-[40px] px-3.5 border border-hair rounded text-[14px] text-fg no-underline hover:text-accent-ink transition-colors">
+                    class="inline-flex items-center gap-2 topic-chip px-3 border border-hair rounded text-[13px] text-fg no-underline hover:text-accent-ink transition-colors">
                     {{ topic.name }} <span class="font-mono text-[11px] text-muted">{{ topic.count }}<span class="sr-only"> posts</span></span>
                   </a>
                 </li>
               </ul>
             </nav>
-            <!-- Keep rankings below the list so articles retain their full reading width. -->
-            <aside *ngIf="mostRead().length" class="most-read min-w-0 pt-8 border-t border-hair" aria-labelledby="most-read-title">
+            <aside *ngIf="mostRead().length" class="most-read side-block" aria-labelledby="most-read-title">
               <p class="font-mono text-[11px] uppercase tracking-[0.08em] text-accent m-0 mb-2">From the archive</p>
-              <h2 id="most-read-title" class="m-0 mb-6 text-[24px] font-medium tracking-[-0.02em]">Most read</h2>
-              <ol class="m-0 p-0 list-none grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
+              <h2 id="most-read-title" class="m-0 mb-3 text-[18px] font-medium tracking-[-0.02em]">Most read</h2>
+              <ol class="m-0 p-0 list-none most-read-list">
                 <li *ngFor="let item of mostRead(); let i = index">
                   <a [routerLink]="['/blog', item.post.slug]" class="group flex gap-4 py-2 text-fg no-underline">
                     <span class="most-read-rank" aria-hidden="true">{{ i + 1 }}</span>
                     <span class="min-w-0">
-                      <span class="block text-[16px] font-medium leading-[1.5] group-hover:text-accent-ink transition-colors text-pretty">{{ item.post.title }}</span>
-                      <span class="block mt-3 font-mono text-[10px] uppercase tracking-[0.04em] leading-relaxed text-muted">{{ readerLine(item.stats) }}</span>
+                      <span class="block text-[15px] font-medium leading-[1.45] group-hover:text-accent-ink transition-colors text-pretty">{{ item.post.title }}</span>
+                      <span class="block mt-1.5 font-mono text-[10px] uppercase tracking-[0.04em] leading-relaxed text-muted">{{ readerLine(item.stats) }}</span>
                     </span>
                   </a>
                 </li>
               </ol>
             </aside>
+            </div>
           </div>
         </div>
       </section>
     </main>
   `,
   styles: `
-    .blog-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 48px; }
+    .blog-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; }
+    /* Topics and rankings: under the list on small screens, beside it (and in view) on wide ones. */
+    .blog-side { display: grid; gap: 32px; align-content: start; }
+    .side-block { min-width: 0; padding-top: 24px; border-top: 1px solid var(--hair); }
+    .topic-chip { min-height: 40px; }
+    .most-read-list { display: grid; gap: 8px; }
+    @media (min-width: 640px) and (max-width: 1099px) { .most-read-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; } }
+    @media (min-width: 1100px) {
+      .blog-content { grid-template-columns: minmax(0, 1fr) 280px; gap: 48px; }
+      .blog-side { position: sticky; top: 96px; align-self: start; max-height: calc(100dvh - 120px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--hair) transparent; }
+      .side-block:first-child { padding-top: 0; border-top: 0; }
+      .topic-chip { min-height: 32px; }
+    }
     .featured-card:focus-visible, .article-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-    .article-row { transition: background-color 0.15s; }
+    .article-row { padding-inline: 16px; transition: background-color 0.15s; }
     .article-row:hover { background-color: var(--accent-wash); }
-    .is-featured, .article-row.is-featured { background-color: color-mix(in srgb, var(--accent) 8%, transparent); }
-    .article-row.is-featured:hover { background-color: color-mix(in srgb, var(--accent) 12%, transparent); }
+    .is-featured, .article-row.is-featured { background-color: color-mix(in srgb, var(--accent) 6%, transparent); }
+    .article-row.is-featured:hover { background-color: color-mix(in srgb, var(--accent) 11%, transparent); }
     .featured-card.is-featured { padding: 24px; border-radius: 6px; }
-    .article-row.is-featured { padding-inline: 16px; }
+    .new-badge { padding: 2px 7px; border-radius: 3px; background: var(--accent); color: var(--bg); }
+    .featured-badge { padding: 2px 7px; border-radius: 3px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+    .row-tags { margin-left: auto; text-transform: none; letter-spacing: 0; }
+    @media (max-width: 639px) { .article-row { padding-inline: 12px; } .row-tags { display: none; } }
     .list-controls { width: 100%; max-width: 540px; }
     .topic-filter { flex: 0 1 210px; min-width: 0; }
     .topic-filter select {
@@ -378,6 +394,7 @@ const PAGE_SIZE = 8;
 })
 export class BlogListComponent {
   readonly blog = inject(BlogService);
+  readonly isNew = isNew;
   private reading = inject(ReadingProgressService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
